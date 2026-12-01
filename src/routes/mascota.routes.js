@@ -22,11 +22,11 @@ const rutas = Router();
 rutas.get("/", obtenerMascotas);
 rutas.get("/:id", mascotaIdValidacion, validar, obtenerMascotaPorId);
 
-// Solo refugio y admin
+// Solo admin
 rutas.post(
   "/",
   autenticar,
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   cargarImagenes,
   crearMascotaValidacion,
   validar,
@@ -35,7 +35,7 @@ rutas.post(
 rutas.put(
   "/:id",
   autenticar,
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   mascotaIdValidacion,
   actualizarMascotaValidacion,
   validar,
@@ -44,7 +44,7 @@ rutas.put(
 rutas.delete(
   "/:id",
   autenticar,
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   mascotaIdValidacion,
   validar,
   eliminarMascota

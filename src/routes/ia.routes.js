@@ -12,10 +12,10 @@ rutas.use(autenticar);
 
 rutas.post("/quiz-compatibilidad", quizCompatibilidad);
 
-// Solo refugio y admin
+// Solo admin
 rutas.post(
   "/historia-mascota",
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   generarHistoriaMascota
 );
 

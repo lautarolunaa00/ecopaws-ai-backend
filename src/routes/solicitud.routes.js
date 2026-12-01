@@ -19,20 +19,20 @@ rutas.use(autenticar);
 
 rutas.post(
   "/",
-  autorizarRoles("adoptante"),
+  autorizarRoles("usuario"),
   crearSolicitudValidacion,
   validar,
   crearSolicitud
 );
-rutas.get("/mias", autorizarRoles("adoptante"), obtenerMisSolicitudes);
+rutas.get("/mias", autorizarRoles("usuario"), obtenerMisSolicitudes);
 rutas.get(
   "/refugio",
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   obtenerSolicitudesRefugio
 );
 rutas.patch(
   "/:id/revision",
-  autorizarRoles("refugio", "admin"),
+  autorizarRoles("admin"),
   revisarSolicitudValidacion,
   validar,
   revisarSolicitud
