@@ -3,8 +3,8 @@ import {
   quizCompatibilidad,
   generarHistoriaMascota,
 } from "../controllers/ia.controller.js";
-import { autenticar } from "../middlewares/auth.middleware.js";
-import { autorizarRoles } from "../middlewares/rol.middleware.js";
+import { autenticar } from "../middlewares/auth.js";
+import { autorizarRoles } from "../middlewares/rol.js";
 
 const rutas = Router();
 

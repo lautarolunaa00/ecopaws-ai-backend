@@ -11,10 +11,10 @@ import {
   actualizarMascotaValidacion,
   mascotaIdValidacion,
 } from "../validators/mascota.validator.js";
-import { validar } from "../middlewares/validar.middleware.js";
-import { autenticar } from "../middlewares/auth.middleware.js";
-import { autorizarRoles } from "../middlewares/rol.middleware.js";
-import { cargarImagenes } from "../middlewares/upload.middleware.js";
+import { validar } from "../middlewares/validar.js";
+import { autenticar } from "../middlewares/auth.js";
+import { autorizarRoles } from "../middlewares/rol.js";
+import { cargarImagenes } from "../middlewares/upload.js";
 
 const rutas = Router();
 

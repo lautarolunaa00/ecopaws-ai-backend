@@ -4,7 +4,7 @@ import {
   webhookMercadoPago,
   obtenerMisDonaciones,
 } from "../controllers/donacion.controller.js";
-import { autenticar } from "../middlewares/auth.middleware.js";
+import { autenticar } from "../middlewares/auth.js";
 
 const rutas = Router();
 

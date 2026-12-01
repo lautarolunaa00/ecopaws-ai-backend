@@ -13,8 +13,8 @@ import {
   verificarEmailValidacion,
   reenviarCodigoValidacion,
 } from "../validators/auth.validator.js";
-import { validar } from "../middlewares/validar.middleware.js";
-import { autenticar } from "../middlewares/auth.middleware.js";
+import { validar } from "../middlewares/validar.js";
+import { autenticar } from "../middlewares/auth.js";
 
 const rutas = Router();
 
