@@ -1,10 +1,69 @@
-import mongoose from "mongoose";
+import { Schema, model } from "mongoose";
+import bcrypt from "bcryptjs";
 
-const usuarioSchema = new mongoose.Schema(
+const usuarioSchema = new Schema(
   {
-    // TODO: definir campos del modelo
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: true,
+    },
+    role: {
+      type: String,
+      enum: ["usuario", "admin"],
+      default: "usuario",
+    },
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    verificationCode: {
+      type: String,
+    },
+    verificationCodeExpires: {
+      type: Date,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model("Usuario", usuarioSchema);
+usuarioSchema.pre("save", async function () {
+  if (!this.isModified("password")) {
+    return;
+  }
+
+  const salt = bcrypt.genSaltSync(10);
+  this.password = bcrypt.hashSync(this.password, salt);
+});
+
+usuarioSchema.methods.generateVerificationCode = function () {
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+  this.emailVerified = false;
+  this.verificationCode = code;
+  this.verificationCodeExpires = Date.now() + 15 * 60 * 1000;
+
+  return code;
+};
+
+usuarioSchema.methods.comparePassword = function (userPassword) {
+  return bcrypt.compareSync(userPassword, this.password);
+};
+
+export default model("Usuario", usuarioSchema);
