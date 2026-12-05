@@ -1,4 +1,11 @@
-// TODO: permitir el paso solo a los roles indicados (req.usuario.rol)
 export const autorizarRoles = (...roles) => {
-  return (req, res, next) => next();
+  return (req, res, next) => {
+    if (!roles.includes(req.usuario.role)) {
+      return res.status(403).json({
+        ok: false,
+        message: "No tienes permisos para realizar esta acción",
+      });
+    }
+    next();
+  };
 };
