@@ -1,14 +1,21 @@
 // TODO: devolver las opciones de la cookie de sesión (httpOnly, secure, sameSite)
-export const opcionesCookie = () => {
-  throw new Error("Pendiente de implementación");
-};
 
-// TODO: firmar el JWT con { usuarioId }
+
+import jwt from "jsonwebtoken";
+
 export const generarToken = (usuarioId) => {
-  throw new Error("Pendiente de implementación");
-};
+  return 
+    jwt.sign({ usuarioId }, process.env.JWT_SECRET,
+  {
+    expiresIn: process.env.JWT_EXPIRES,
+  }
+);
+  };
 
-// TODO: verificar el JWT y devolver su payload
-export const verificarToken = (token) => {
-  throw new Error("Pendiente de implementación");
-};
+  export const verificarToken = (token) => {
+    try {
+      return jwt.verify(token, process.env.JWT_EXPIRES); 
+    } catch (error) {
+      throw new Error("Token inválido o expirado");
+    }
+  };

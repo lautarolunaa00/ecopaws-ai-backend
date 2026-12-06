@@ -1,5 +1,6 @@
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
+import { generarToken } from "../utils/jwt.js";
 // TODO: crear usuario con password hasheada (bcryptjs), generar código de 6 dígitos en codigoVerificacion y enviarlo por mail (Nodemailer). verificado arranca en false
 const registrar = async (req, res) => {
   try {
@@ -57,13 +58,19 @@ const obtenerPerfil = async (req, res) => {
 
 
 
+
+
+
+
    const login = async (req, res) => {
+
+    try {
   
 
     const { email, password } = req.body;
 
     
-    
+
     const usuario = await Usuario.findOne({ email }).select("+password");
 
     if (!usuario) {
@@ -86,7 +93,31 @@ const obtenerPerfil = async (req, res) => {
         error: "El correo electrónico no ha sido verificado", 
       });
     }
-   }
+   
+   const token = generarToken(usuario._id);
+
+   const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 1000 * 60 * 60 * 24, // 1 día
+  };
+
+   res.cookie("token", token, cookieOptions);
+
+   return res.status(200).json({
+    ok: true,
+    message: "Inicio de sesión exitoso!!",
+  
+  });
+
+} catch (error) {
+  return res.status(500).json({ 
+    ok: false,
+    error: "Error del servidor", 
+  });
+}
+};
 
 
     const verificarCuentaEmail = async (req, res) => {
@@ -129,7 +160,7 @@ const obtenerPerfil = async (req, res) => {
         error: "Error del servidor",
       });
     }
-  }
+  };
    
 
 
