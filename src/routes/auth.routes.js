@@ -6,6 +6,9 @@ import {
   verificarEmail,
   reenviarCodigo,
   obtenerPerfil,
+  login,
+  verificarCuentaEmail,
+  
 } from "../controllers/auth.controller.js";
 import {
   registroValidacion,
@@ -19,9 +22,9 @@ import { autenticar } from "../middlewares/auth.js";
 const rutas = Router();
 
 rutas.post("/registro", registroValidacion, validar, registrar);
-rutas.post("/login", loginValidacion, validar, iniciarSesion);
+rutas.post("/login", loginValidacion, validar, login);
 rutas.post("/logout", cerrarSesion);
-rutas.post("/verificar-email", verificarEmailValidacion, validar, verificarEmail);
+rutas.post("/verificar-email", verificarEmailValidacion, validar,verificarEmail,verificarCuentaEmail);
 rutas.post("/reenviar-codigo", reenviarCodigoValidacion, validar, reenviarCodigo);
 rutas.get("/perfil", autenticar, obtenerPerfil);
 
