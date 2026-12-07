@@ -1,7 +1,17 @@
 // TODO: devolver las opciones de la cookie de sesión (httpOnly, secure, sameSite)
 
-
 import jwt from "jsonwebtoken";
+export const opcionesCookie = () => {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 24 * 60 * 60 * 1000,
+  };
+};
+
+
+
 
 export const generarToken = (usuarioId) => {
   return 
@@ -19,3 +29,5 @@ export const generarToken = (usuarioId) => {
       throw new Error("Token inválido o expirado");
     }
   };
+
+
