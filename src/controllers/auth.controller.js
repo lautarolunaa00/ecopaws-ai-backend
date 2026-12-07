@@ -1,6 +1,7 @@
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken } from "../utils/jwt.js";
+
 // TODO: crear usuario con password hasheada (bcryptjs), generar código de 6 dígitos en codigoVerificacion y enviarlo por mail (Nodemailer). verificado arranca en false
 const registrar = async (req, res) => {
   try {
@@ -20,13 +21,7 @@ const iniciarSesion = async (req, res) => {
 };
 
 // TODO: limpiar la cookie "token"
-const cerrarSesion = async (req, res) => {
-  try {
-    return pendiente(res);
-  } catch (error) {
-    return errorServidor(res, error);
-  }
-};
+
 
 // TODO: comparar el código, marcar verificado = true y borrar el código (uso único)
 const verificarEmail = async (req, res) => {
@@ -63,14 +58,13 @@ const obtenerPerfil = async (req, res) => {
 
 
    const login = async (req, res) => {
+   
 
     try {
   
-
     const { email, password } = req.body;
 
     
-
     const usuario = await Usuario.findOne({ email }).select("+password");
 
     if (!usuario) {
@@ -80,13 +74,14 @@ const obtenerPerfil = async (req, res) => {
       });
     }
     
-    const isPasswordValid = usuario.comparePassword(password);  
+    const isPasswordValid = await usuario.comparePassword(password);  
     if (!isPasswordValid) {
       return res.status(403).json({ 
         ok: false,
         error: "Credenciales inválidas", 
       });
     }
+    
     if (!usuario.emailVerified) {
       return res.status(403).json({ 
         ok: false,
@@ -161,7 +156,23 @@ const obtenerPerfil = async (req, res) => {
       });
     }
   };
-   
+
+
+
+  const cerrarSesion = async (req, res) => {
+  try {
+    res.clearCookie("token");
+    return res.status(200).json({
+      ok: true,
+      message: "Cierre de sesión exitoso",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor",
+    });
+  }
+};   
 
 
 

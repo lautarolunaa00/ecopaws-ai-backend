@@ -28,7 +28,7 @@ export const autenticar = async (req, res, next) => {
     req.usuario = usuario;
     next();
   } catch (error) {
-    return res.status(500).json({
+    return res.status(401).json({
       ok: false,
         message: error.message 
     });
