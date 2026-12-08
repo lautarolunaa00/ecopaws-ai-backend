@@ -1,5 +1,3 @@
-// TODO: leer el token de la cookie, verificarlo y cargar req.usuario
-
 import Usuario from "../models/Usuario.js";
 import { verificarToken } from "../utils/jwt.js";
 
@@ -18,7 +16,6 @@ export const autenticar = async (req, res, next) => {
 
     const decoded = verificarToken(token);
 
-    
     const usuario = await Usuario.findById(decoded.usuarioId).select(
       "-password -verificationCode -verificationCodeExpires",
     );

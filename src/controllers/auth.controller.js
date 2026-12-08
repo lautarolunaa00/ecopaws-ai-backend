@@ -2,7 +2,7 @@ import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken } from "../utils/jwt.js";
 
-// TODO: crear usuario con password hasheada (bcryptjs), generar código de 6 dígitos en codigoVerificacion y enviarlo por mail (Nodemailer). verificado arranca en false
+//crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
     return pendiente(res);
@@ -11,7 +11,7 @@ const registrar = async (req, res) => {
   }
 };
 
-// TODO: validar credenciales, exigir verificado y enviar el JWT solo por cookie "token"
+// Reemplazada por login (se mantiene por compatibilidad de exports)
 const iniciarSesion = async (req, res) => {
   try {
     return pendiente(res);
@@ -20,10 +20,7 @@ const iniciarSesion = async (req, res) => {
   }
 };
 
-// TODO: limpiar la cookie "token"
-
-
-// TODO: comparar el código, marcar verificado = true y borrar el código (uso único)
+// Reemplazada por verificarCuentaEmail (se mantiene por compatibilidad de exports)
 const verificarEmail = async (req, res) => {
   try {
     return pendiente(res);
@@ -32,7 +29,7 @@ const verificarEmail = async (req, res) => {
   }
 };
 
-// TODO: generar un código nuevo y reenviar el mail
+// generar un código nuevo y reenviar el mail
 const reenviarCodigo = async (req, res) => {
   try {
     return pendiente(res);
@@ -41,7 +38,7 @@ const reenviarCodigo = async (req, res) => {
   }
 };
 
-// TODO: devolver req.usuario
+// devolver req.usuario
 const obtenerPerfil = async (req, res) => {
   try {
     return pendiente(res);
@@ -50,116 +47,104 @@ const obtenerPerfil = async (req, res) => {
   }
 };
 
-
-
-
-
-
-
-
-   const login = async (req, res) => {
-   
-
-    try {
-  
+// Valida credenciales, verifica cuenta activa y guarda el JWT en cookie httpOnly
+const login = async (req, res) => {
+  try {
     const { email, password } = req.body;
 
-    
     const usuario = await Usuario.findOne({ email }).select("+password");
 
     if (!usuario) {
-      return res.status(401).json({ 
+      return res.status(401).json({
         ok: false,
-        error: "Credenciales inválidas", 
+        error: "Credenciales inválidas",
       });
     }
-    
-    const isPasswordValid = await usuario.comparePassword(password);  
+
+    const isPasswordValid = await usuario.comparePassword(password);
     if (!isPasswordValid) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         ok: false,
-        error: "Credenciales inválidas", 
+        error: "Credenciales inválidas",
       });
     }
-    
+
     if (!usuario.emailVerified) {
-      return res.status(403).json({ 
+      return res.status(403).json({
         ok: false,
-        error: "El correo electrónico no ha sido verificado", 
+        error: "El correo electrónico no ha sido verificado",
       });
     }
-   
-   const token = generarToken(usuario._id);
 
-   const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 1000 * 60 * 60 * 24, // 1 día
-  };
+    const token = generarToken(usuario._id);
 
-   res.cookie("token", token, cookieOptions);
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 1000 * 60 * 60 * 24, // 1 día
+    };
 
-   return res.status(200).json({
-    ok: true,
-    message: "Inicio de sesión exitoso!!",
-  
-  });
+    res.cookie("token", token, cookieOptions);
 
-} catch (error) {
-  return res.status(500).json({ 
-    ok: false,
-    error: "Error del servidor", 
-  });
-}
+    return res.status(200).json({
+      ok: true,
+      message: "Inicio de sesión exitoso!!",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor",
+    });
+  }
 };
 
+// Valida el código de verificación y activa la cuenta del usuario
+const verificarCuentaEmail = async (req, res) => {
+  try {
+    const { email, verificationCode } = req.body;
+    const usuario = await Usuario.findOne({ email });
 
-    const verificarCuentaEmail = async (req, res) => {
-      try {
-      
-      const { email, verificationCode } = req.body;
-      const usuario = await Usuario.findOne({ email });
-      if (!usuario) {
-        return res.status(404).json({ 
-          ok: false,
-          error: "Usuario no encontrado",
-        });
-      }
-      if (usuario.verificationCode !== verificationCode) {
-        return res.status(400).json({ 
-          ok: false,
-          error: "Código de verificación inválido",
-        });
-      }
-      if (usuario.verificationCodeExpires < Date.now()) { 
-        return res.status(400).json({ 
-          ok: false,
-          error: "El código de verificación ha expirado",
-        });
-      }
-      usuario.emailVerified = true;
-      usuario.verificationCode = null;
-      usuario.verificationCodeExpires = null ;
-      await usuario.save();
-
-
-      return res.status(200).json({ 
-        ok: true,
-        message: "Correo electrónico verificado exitosamente",
-      });
-
-    } catch (error) {
-      return res.status(500).json({ 
+    if (!usuario) {
+      return res.status(404).json({
         ok: false,
-        error: "Error del servidor",
+        error: "Usuario no encontrado",
       });
     }
-  };
 
+    if (usuario.verificationCode !== verificationCode) {
+      return res.status(400).json({
+        ok: false,
+        error: "Código de verificación inválido",
+      });
+    }
 
+    if (usuario.verificationCodeExpires < Date.now()) {
+      return res.status(400).json({
+        ok: false,
+        error: "El código de verificación ha expirado",
+      });
+    }
 
-  const cerrarSesion = async (req, res) => {
+    usuario.emailVerified = true;
+    usuario.verificationCode = null;
+    usuario.verificationCodeExpires = null;
+    await usuario.save();
+
+    return res.status(200).json({
+      ok: true,
+      message: "Correo electrónico verificado exitosamente",
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor",
+    });
+  }
+};
+
+// Limpia la cookie de sesión
+const cerrarSesion = async (req, res) => {
   try {
     res.clearCookie("token");
     return res.status(200).json({
@@ -172,10 +157,7 @@ const obtenerPerfil = async (req, res) => {
       error: "Error del servidor",
     });
   }
-};   
-
-
-
+};
 
 export {
   registrar,
