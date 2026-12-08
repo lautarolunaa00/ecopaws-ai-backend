@@ -24,7 +24,7 @@ const rutas = Router();
 rutas.post("/registro", registroValidacion, validar, registrar);
 rutas.post("/login", loginValidacion, validar, login);
 rutas.post("/logout", cerrarSesion);
-rutas.post("/verificar-email", verificarEmailValidacion, validar,verificarEmail,verificarCuentaEmail);
+rutas.post("/verificar-email", verificarEmailValidacion, validar, verificarCuentaEmail);
 rutas.post("/reenviar-codigo", reenviarCodigoValidacion, validar, reenviarCodigo);
 rutas.get("/perfil", autenticar, obtenerPerfil);
 
