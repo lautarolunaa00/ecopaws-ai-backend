@@ -10,14 +10,24 @@ export const opcionesCookie = () => {
   };
 };
 
-// TODO: firmar el JWT con { usuarioId }
-export const generarToken = (usuarioId) => {
-  return jwt.sign({ usuarioId }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES,
-  });
-};
 
-// TODO: verificar el JWT y devolver su payload
-export const verificarToken = (token) => {
-  return jwt.verify(token, process.env.JWT_SECRET);
-};
+
+
+export const generarToken = (usuarioId) => {
+  return 
+    jwt.sign({ usuarioId }, process.env.JWT_SECRET,
+  {
+    expiresIn: process.env.JWT_EXPIRES,
+  }
+);
+  };
+
+  export const verificarToken = (token) => {
+    try {
+      return jwt.verify(token, process.env.JWT_SECRET); 
+    } catch (error) {
+      throw new Error("Token inválido o expirado");
+    }
+  };
+
+
