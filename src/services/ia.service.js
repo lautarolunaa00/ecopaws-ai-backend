@@ -1,7 +1,7 @@
 const MODELOS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 // Le manda el prompt a Gemini y devuelve el JSON como texto.
-// Si un modelo falla (por ejemplo, saturado), prueba con el siguiente.
+// Si un modelo falla , prueba con el siguiente.
 export const generarTexto = async (prompt) => {
   let ultimoError;
 
@@ -37,7 +37,7 @@ export const generarTexto = async (prompt) => {
   throw ultimoError;
 };
 
-// Test de compatibilidad: la IA elige la mejor mascota de la lista
+// Test de compatibilidad
 export const obtenerRecomendacionCompatibilidad = async (
   respuestas,
   mascotas
@@ -73,7 +73,7 @@ Respondé en JSON con estas claves:
   return { recomendacion: resultado, mascota };
 };
 
-// Redactor asistido: descripción corta + historia emotiva a partir de los rasgos
+// Redactor asistido
 export const generarHistoriaMascotaTexto = async (rasgos) => {
   const prompt = `Sos el redactor de EcoPaws AI. Escribí en español la publicación de adopción de esta mascota usando solo estos rasgos (ignorá los campos vacíos):
 ${JSON.stringify(rasgos)}
