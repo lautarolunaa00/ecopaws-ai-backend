@@ -53,8 +53,8 @@ ${JSON.stringify(mascotas)}
 
 Reglas:
 - Elegí solo una mascota de la lista.
-- Si hay niños, no elijas mascotas con aptoNinos en false.
-- Tené en cuenta el tamaño y el nivel de energía según el espacio y el tiempo.
+- Si hay niños, no elijas mascotas con goodWithKids en false.
+- Tené en cuenta el tamaño (size) y el nivel de energía (energyLevel) según el espacio y el tiempo.
 
 Respondé en JSON con estas claves:
 { "mascotaId": "id de la mascota elegida", "nombreMascota": "nombre", "puntajeCompatibilidad": 90, "motivo": "explicación corta en español" }`;
