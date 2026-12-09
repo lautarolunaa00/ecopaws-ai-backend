@@ -75,3 +75,4 @@ const MascotaSchema = new Schema(
 );
 
 export default model("Mascota", MascotaSchema);
+
