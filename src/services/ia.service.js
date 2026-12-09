@@ -22,13 +22,11 @@ export const generarTexto = async (prompt) => {
 
       const datos = await respuesta.json();
 
-      // 3. Si Gemini responde con error, salta al siguiente modelo
       // 3. Si Gemini responde con error, se salta al siguiente modelo
       if (!respuesta.ok) {
         throw new Error(datos.error?.message || "Error al consultar Gemini");
       }
 
-      // 4. Devuelve el texto de la respuesta
       // 4. Devolver el texto de la respuesta
       return datos.candidates[0].content.parts[0].text;
     } catch (error) {
