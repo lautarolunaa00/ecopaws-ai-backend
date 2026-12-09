@@ -12,8 +12,8 @@ const quizCompatibilidad = async (req, res) => {
     const { espacio, tiempoDisponible, presenciaNinos } = req.body;
 
     // 2. Filtrar en MongoDB: solo disponibles y, si hay niños, aptas para niños
-    const filtro = { estado: "disponible" };
-    if (presenciaNinos) filtro.aptoNinos = true;
+    const filtro = { status: "disponible" };
+    if (presenciaNinos) filtro.goodWithKids = true;
 
     let mascotas = await Mascota.find(filtro).limit(20).lean();
 
