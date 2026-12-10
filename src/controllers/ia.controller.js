@@ -26,7 +26,7 @@ const quizCompatibilidad = async (req, res) => {
     if (mascotas.length === 0) {
       return res.status(404).json({
         ok: false,
-        mensaje: "No hay mascotas disponibles que cumplan con tu perfil",
+        message: "No hay mascotas disponibles que cumplan con tu perfil",
       });
     }
 
@@ -46,13 +46,13 @@ const quizCompatibilidad = async (req, res) => {
 // Redactor asistido (solo admin): genera descripción e historia de una mascota
 const generarHistoriaMascota = async (req, res) => {
   try {
-    // 1. Los rasgos de la mascota llegan en el body (nombre, especie, edad, etc.)
+    // 1. Los rasgos de la mascota llegan en el body (name, species, age, etc.)
     // 2. La IA redacta la descripción corta y la historia emotiva
-    const { descripcion, historia } = await generarHistoriaMascotaTexto(
+    const { description, story } = await generarHistoriaMascotaTexto(
       req.body
     );
 
-    return res.status(200).json({ ok: true, descripcion, historia });
+    return res.status(200).json({ ok: true, description, story });
   } catch (error) {
     console.error(error);
     return errorServidor(res, error);

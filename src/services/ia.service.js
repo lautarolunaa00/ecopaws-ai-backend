@@ -81,7 +81,7 @@ ${JSON.stringify(rasgos)}
 Tono cálido y cercano, sin saludos ni introducciones.
 
 Respondé en JSON con estas claves:
-{ "descripcion": "descripción corta y atractiva de 2 oraciones", "historia": "historia emotiva de 1 o 2 párrafos" }`;
+{ "description": "descripción corta y atractiva de 2 oraciones", "story": "historia emotiva de 1 o 2 párrafos" }`;
 
   return JSON.parse(await generarTexto(prompt));
 };
