@@ -1,5 +1,5 @@
 export const pendiente = (res) =>
-  res.status(501).json({ ok: false, mensaje: "Pendiente de implementación" });
+  res.status(501).json({ ok: false, message: "Pendiente de implementación" });
 
 export const errorServidor = (res, error) =>
-  res.status(500).json({ ok: false, mensaje: error.message });
+  res.status(500).json({ ok: false, message: error.message });

@@ -16,11 +16,11 @@ export const quizCompatibilidadValidacion = [
 ];
 
 export const historiaMascotaValidacion = [
-  check("nombre")
+  check("name")
     .trim()
     .notEmpty()
     .withMessage("El nombre de la mascota es obligatorio"),
-  check("especie")
+  check("species")
     .trim()
     .notEmpty()
     .withMessage("La especie de la mascota es obligatoria"),
