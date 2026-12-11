@@ -1,6 +1,7 @@
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken } from "../utils/jwt.js";
+import { enviarCorreoVerificacion } from "../config/mailer.js";
 
 //crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
@@ -32,7 +33,43 @@ const verificarEmail = async (req, res) => {
 // generar un código nuevo y reenviar el mail
 const reenviarCodigo = async (req, res) => {
   try {
-    return pendiente(res);
+    const { email } = req.body;
+    const usuario = await Usuario.findOne({ email });
+    if (!usuario || usuario.emailVerified) {
+      return res.status(200).json({
+        ok: true,
+        message:
+          "Si la cuenta existe y no está verificada, recibirás un nuevo código",
+      });
+    }
+    if (usuario.verificationCodeExpires) {
+      const fechaGeneracion =
+        usuario.verificationCodeExpires.getTime() - 15 * 60 * 1000;
+
+      const tiempoTranscurrido = Date.now() - fechaGeneracion;
+
+      if (tiempoTranscurrido < 60000) {
+        return res.status(429).json({
+          ok: false,
+          message: "Esperá un minuto antes de volver a solicitar el código",
+        });
+      }
+    }
+    const verificationCode = usuario.generateVerificationCode();
+
+    await usuario.save();
+
+    await enviarCorreoVerificacion(
+      usuario.email,
+      usuario.name,
+      verificationCode,
+    );
+
+    return res.status(200).json({
+      ok: true,
+      message:
+        "Si la cuenta existe y no está verificada, recibirás un nuevo código",
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
