@@ -87,7 +87,55 @@ const crearMascota = async (req, res) => {
 // TODO: actualizar solo si la mascota es del refugio del usuario (admin puede todo)
 const actualizarMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+
+    const {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+    } = req.body;
+
+    const mascotaActualizada = await Mascota.findByIdAndUpdate(
+      id,
+      {
+        name,
+        species,
+        sex,
+        age,
+        size,
+        energyLevel,
+        goodWithKids,
+        status,
+        description,
+        story,
+        medicalRecord,
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    );
+
+    if (!mascotaActualizada) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      message: "Mascota actualizada",
+      mascotaActualizada,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
