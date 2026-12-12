@@ -41,7 +41,44 @@ const obtenerMascotaPorId = async (req, res) => {
 // TODO: subir req.imagenes a Cloudinary y asignar refugio = req.usuario._id
 const crearMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+    } = req.body;
+
+    const shelter = req.usuario._id;
+
+    const mascota = new Mascota({
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+      shelter,
+    });
+
+    await mascota.save();
+
+    return res.status(201).json({
+      ok: true,
+      message: "Mascota guardada!",
+      mascota,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
