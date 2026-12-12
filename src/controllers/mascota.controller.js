@@ -1,9 +1,15 @@
 import { pendiente, errorServidor } from "../utils/respuestas.js";
+import Mascota from "../models/Mascota.js";
 
 // TODO: listar con filtros (especie, tamanio, nivelEnergia, aptoNinos, estado) y paginación
 const obtenerMascotas = async (req, res) => {
   try {
-    return pendiente(res);
+    const mascotas = await Mascota.find({});
+    return res.status(200).json({
+      ok: true,
+      message: "Mascotas encontradas",
+      mascotas,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -12,7 +18,21 @@ const obtenerMascotas = async (req, res) => {
 // TODO: devolver la mascota con ficha médica y datos del refugio
 const obtenerMascotaPorId = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+
+    const mascota = await Mascota.findById(id);
+
+    if (!mascota) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      message: "Mascota encontrada",
+      mascota,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
