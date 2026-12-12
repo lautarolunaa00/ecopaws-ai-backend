@@ -144,7 +144,21 @@ const actualizarMascota = async (req, res) => {
 // TODO: eliminar la mascota y sus imágenes de Cloudinary (mismo control de pertenencia)
 const eliminarMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+
+    const mascotaEliminada = await Mascota.findByIdAndDelete(id);
+
+    if (!mascotaEliminada) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      message: "Masscota eliminada",
+      mascotaEliminada,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
