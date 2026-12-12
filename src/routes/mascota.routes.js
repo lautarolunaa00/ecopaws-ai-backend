@@ -10,6 +10,7 @@ import {
   crearMascotaValidacion,
   actualizarMascotaValidacion,
   mascotaIdValidacion,
+  handleValidationErrors,
 } from "../validators/mascota.validator.js";
 import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
@@ -20,7 +21,7 @@ const rutas = Router();
 
 // Públicas
 rutas.get("/", obtenerMascotas);
-rutas.get("/:id", mascotaIdValidacion, validar, obtenerMascotaPorId);
+rutas.get("/:id", mascotaIdValidacion(), handleValidationErrors, obtenerMascotaPorId);
 
 // Solo admin
 rutas.post(
@@ -28,25 +29,25 @@ rutas.post(
   autenticar,
   autorizarRoles("admin"),
   cargarImagenes,
-  crearMascotaValidacion,
-  validar,
+  crearMascotaValidacion(),
+  handleValidationErrors,
   crearMascota
 );
 rutas.put(
   "/:id",
   autenticar,
   autorizarRoles("admin"),
-  mascotaIdValidacion,
-  actualizarMascotaValidacion,
-  validar,
+  mascotaIdValidacion(),
+  actualizarMascotaValidacion(),
+  handleValidationErrors,
   actualizarMascota
 );
 rutas.delete(
   "/:id",
   autenticar,
   autorizarRoles("admin"),
-  mascotaIdValidacion,
-  validar,
+  mascotaIdValidacion(),
+  handleValidationErrors,
   eliminarMascota
 );
 
