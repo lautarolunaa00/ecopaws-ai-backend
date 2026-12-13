@@ -4,11 +4,39 @@ import Mascota from "../models/Mascota.js";
 // TODO: listar con filtros (especie, tamanio, nivelEnergia, aptoNinos, estado) y paginación
 const obtenerMascotas = async (req, res) => {
   try {
+    const { page = 1, limit = 6 } = req.query;
+
+    const pagina = Number(page);
+    const limite = Number(limit);
+
+    if (!Number.isInteger(pagina) || pagina < 1) {
+      return res.status(400).json({
+        ok: false,
+        message: "La página debe ser un número entero positivo",
+      });
+    }
+    //El isInteger es para que si o si sea un num entero
+    if (!Number.isInteger(limite) || limite < 1 || limite > 50) {
+      return res.status(400).json({
+        ok: false,
+        message: "El límite debe ser un número entero entre 1 y 50",
+      });
+    }
+
+    const skip = (pagina - 1) * limite;
+
     const mascotas = await Mascota.find({});
+    const totalMascotas = await Mascota.countDocuments({});
+    const totalPaginas = Math.ceil(totalMascotas / limite);
+
     return res.status(200).json({
       ok: true,
       message: "Mascotas encontradas",
       mascotas,
+      pagina,
+      limite,
+      totalMascotas,
+      totalPaginas,
     });
   } catch (error) {
     return errorServidor(res, error);
