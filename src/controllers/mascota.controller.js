@@ -1,4 +1,4 @@
-import { pendiente, errorServidor } from "../utils/respuestas.js";
+import { errorServidor } from "../utils/respuestas.js";
 import Mascota from "../models/Mascota.js";
 import Solicitud from "../models/Solicitud.js";
 
@@ -232,7 +232,7 @@ const eliminarMascota = async (req, res) => {
     }
     return res.status(200).json({
       ok: true,
-      message: "Masscota eliminada",
+      message: "Mascota eliminada",
       mascotaEliminada,
     });
   } catch (error) {

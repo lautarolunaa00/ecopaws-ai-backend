@@ -192,8 +192,8 @@ export const listarMascotasValidacion = () => [
     .optional()
     .isString()
     .bail()
-    .isInt({ min: 1 })
-    .withMessage("La página debe ser un número entero positivo"),
+    .isInt({ min: 1, max: 100000 })
+    .withMessage("La página debe ser un número entero entre 1 y 100000"),
 
   query("limit")
     .optional()
