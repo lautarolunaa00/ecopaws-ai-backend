@@ -1,32 +1,54 @@
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Mascota from "../models/Mascota.js";
+import Solicitud from "../models/Solicitud.js";
 
 // TODO: listar con filtros (especie, tamanio, nivelEnergia, aptoNinos, estado) y paginación
 const obtenerMascotas = async (req, res) => {
   try {
-    const { page = 1, limit = 6 } = req.query;
+    const {
+      page = 1,
+      limit = 6,
+      species,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+    } = req.query;
 
     const pagina = Number(page);
-    const limite = Number(limit);
 
-    if (!Number.isInteger(pagina) || pagina < 1) {
-      return res.status(400).json({
-        ok: false,
-        message: "La página debe ser un número entero positivo",
-      });
-    }
-    //El isInteger es para que si o si sea un num entero
-    if (!Number.isInteger(limite) || limite < 1 || limite > 50) {
-      return res.status(400).json({
-        ok: false,
-        message: "El límite debe ser un número entero entre 1 y 50",
-      });
-    }
+    const limite = Number(limit);
 
     const skip = (pagina - 1) * limite;
 
-    const mascotas = await Mascota.find({});
-    const totalMascotas = await Mascota.countDocuments({});
+    const filtros = {};
+
+    if (species) {
+      filtros.species = species;
+    }
+
+    if (size) {
+      filtros.size = size;
+    }
+
+    if (energyLevel) {
+      filtros.energyLevel = energyLevel;
+    }
+
+    if (status) {
+      filtros.status = status;
+    }
+
+    if (goodWithKids !== undefined) {
+      filtros.goodWithKids = goodWithKids === "true";
+    }
+
+    const mascotas = await Mascota.find(filtros)
+      .sort({ _id: 1 })
+      .skip(skip)
+      .limit(limite);
+
+    const totalMascotas = await Mascota.countDocuments(filtros);
     const totalPaginas = Math.ceil(totalMascotas / limite);
 
     return res.status(200).json({
@@ -48,7 +70,7 @@ const obtenerMascotaPorId = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const mascota = await Mascota.findById(id);
+    const mascota = await Mascota.findById(id).populate("shelter", "name");
 
     if (!mascota) {
       return res.status(404).json({
@@ -131,26 +153,41 @@ const actualizarMascota = async (req, res) => {
       medicalRecord,
     } = req.body;
 
-    const mascotaActualizada = await Mascota.findByIdAndUpdate(
-      id,
-      {
-        name,
-        species,
-        sex,
-        age,
-        size,
-        energyLevel,
-        goodWithKids,
-        status,
-        description,
-        story,
-        medicalRecord,
-      },
-      {
-        returnDocument: "after",
-        runValidators: true,
-      },
-    );
+    const data = {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+    };
+
+    if (medicalRecord) {
+      if (medicalRecord.vaccinated !== undefined) {
+        data["medicalRecord.vaccinated"] = medicalRecord.vaccinated;
+      }
+
+      if (medicalRecord.neutered !== undefined) {
+        data["medicalRecord.neutered"] = medicalRecord.neutered;
+      }
+
+      if (medicalRecord.dewormed !== undefined) {
+        data["medicalRecord.dewormed"] = medicalRecord.dewormed;
+      }
+
+      if (medicalRecord.notes !== undefined) {
+        data["medicalRecord.notes"] = medicalRecord.notes;
+      }
+    }
+
+    const mascotaActualizada = await Mascota.findByIdAndUpdate(id, data, {
+      returnDocument: "after",
+      runValidators: true,
+    });
 
     if (!mascotaActualizada) {
       return res.status(404).json({
@@ -173,6 +210,17 @@ const actualizarMascota = async (req, res) => {
 const eliminarMascota = async (req, res) => {
   try {
     const { id } = req.params;
+    const solicitudExistente = await Solicitud.findOne({
+      mascotaId: id,
+    });
+
+    if (solicitudExistente) {
+      return res.status(409).json({
+        ok: false,
+        message:
+          "No se puede eliminar una mascota que tiene solicitudes asociadas",
+      });
+    }
 
     const mascotaEliminada = await Mascota.findByIdAndDelete(id);
 
