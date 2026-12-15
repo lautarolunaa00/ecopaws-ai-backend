@@ -1,33 +1,38 @@
 import "dotenv/config";
-import { MercadoPagoConfig,
-   Preference,
-   PreApproval,
-   Payment
-   } 
-   from "mercadopago";
+
+import {
+  MercadoPagoConfig,
+  Preference,
+  PreApproval,
+  Payment,
+} from "mercadopago";
 
 // Validar que exista el token de Mercado Pago
 if (!process.env.MP_ACCESS_TOKEN) {
   throw new Error("Falta configurar MP_ACCESS_TOKEN en el archivo .env");
 }
 
-// Inicializamos el cliente de Mercado Pago
+// Inicializar el cliente de Mercado Pago
 export const clienteMP = new MercadoPagoConfig({
   accessToken: process.env.MP_ACCESS_TOKEN,
 });
 
-// Crear preferencia de una donación única
-export const crearPreferenciaDonacion = async (donacion) => {
-
-  if (!donacion._id) {
-  throw new Error("La donación debe tener un ID");
-}
-
-  const monto = donacion.monto;
-
+// Validar el monto de una donación
+export const validarMontoDonacion = (monto) => {
   if (!Number.isFinite(monto) || monto <= 0) {
     throw new Error("El monto debe ser un numero valido mayor a cero");
   }
+
+  return monto;
+};
+
+// Crear preferencia de una donación única
+export const crearPreferenciaDonacion = async (donacion) => {
+  if (!donacion._id) {
+    throw new Error("La donación debe tener un ID");
+  }
+
+  const monto = validarMontoDonacion(donacion.monto);
 
   const preferencia = {
     items: [
@@ -55,19 +60,15 @@ export const crearPreferenciaDonacion = async (donacion) => {
 
 // Crear suscripción mensual
 export const crearSuscripcionMensual = async (donacion) => {
-  const monto = donacion.monto;
-
-  if (!Number.isFinite(monto) || monto <= 0) {
-    throw new Error("El monto debe ser mayor a cero");
+  if (!donacion._id) {
+    throw new Error("La donación debe tener un ID");
   }
 
   if (!donacion.donanteEmail) {
     throw new Error("El correo del donante es obligatorio");
   }
 
-  if (!donacion._id) {
-  throw new Error("La donación debe tener un ID");
-}
+  const monto = validarMontoDonacion(donacion.monto);
 
   const suscripcion = new PreApproval(clienteMP);
 
