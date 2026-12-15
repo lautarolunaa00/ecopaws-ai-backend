@@ -1,6 +1,4 @@
 
-import { Buffer } from 'node:buffer';
-
 // 1. Parsear archivos
 export const parsearArchivos = async (req, res, next) => {
   try {
