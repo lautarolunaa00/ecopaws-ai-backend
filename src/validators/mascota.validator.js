@@ -1,4 +1,4 @@
-import { validationResult, check } from "express-validator";
+import { validationResult, check, query } from "express-validator";
 
 export const handleValidationErrors = (req, res, next) => {
   // preguntar si no hay errores
@@ -14,9 +14,7 @@ export const handleValidationErrors = (req, res, next) => {
 
 // 0. Validar ID de mascota
 export const mascotaIdValidacion = () => [
-  check("id")
-    .isMongoId()
-    .withMessage("El ID de la mascota no es válido"),
+  check("id").isMongoId().withMessage("El ID de la mascota no es válido"),
 ];
 
 // 1. Validación para CREAR una mascota (POST)
@@ -152,4 +150,55 @@ export const actualizarMascotaValidacion = () => [
   check("medicalRecord.neutered").optional().isBoolean(),
   check("medicalRecord.dewormed").optional().isBoolean(),
   check("medicalRecord.notes").optional().trim().isString(),
+];
+
+export const listarMascotasValidacion = () => [
+  query("species")
+    .optional()
+    .isString()
+    .bail()
+    .isIn(["perro", "gato", "otro"])
+    .withMessage("La especie no es válida"),
+
+  query("size")
+    .optional()
+    .isString()
+    .bail()
+    .isIn(["chico", "mediano", "grande"])
+    .withMessage("El tamaño no es válido"),
+
+  query("energyLevel")
+    .optional()
+    .isString()
+    .bail()
+    .isIn(["baja", "media", "alta"])
+    .withMessage("El nivel de energía no es válido"),
+
+  query("status")
+    .optional()
+    .isString()
+    .bail()
+    .isIn(["disponible", "en_transito", "adoptada"])
+    .withMessage("El status no es válido"),
+
+  query("goodWithKids")
+    .optional()
+    .isString()
+    .bail()
+    .isIn(["true", "false"])
+    .withMessage("El valor debe ser true o false"),
+
+  query("page")
+    .optional()
+    .isString()
+    .bail()
+    .isInt({ min: 1, max: 100000 })
+    .withMessage("La página debe ser un número entero entre 1 y 100000"),
+
+  query("limit")
+    .optional()
+    .isString()
+    .bail()
+    .isInt({ min: 1, max: 50 })
+    .withMessage("El límite debe ser un número entero entre 1 y 50"),
 ];
