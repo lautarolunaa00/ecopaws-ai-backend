@@ -30,7 +30,7 @@ await conectarDB();
 
 // Ruta de salud
 app.get("/api/health", (req, res) => {
-  res.status(200).json({ ok: true, mensaje: "API de EcoPaws funcionando" });
+  res.status(200).json({ ok: true, message: "API de EcoPaws funcionando" });
 });
 
 // Rutas principales
@@ -42,7 +42,7 @@ app.use("/api/ia", iaRutas);
 
 // Ruta inexistente
 app.use((req, res) => {
-  res.status(404).json({ ok: false, mensaje: "Ruta no encontrada" });
+  res.status(404).json({ ok: false, message: "Ruta no encontrada" });
 });
 
 app.listen(PORT, () => {

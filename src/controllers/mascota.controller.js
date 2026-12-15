@@ -1,9 +1,65 @@
-import { pendiente, errorServidor } from "../utils/respuestas.js";
+import { errorServidor } from "../utils/respuestas.js";
+import Mascota from "../models/Mascota.js";
+import Solicitud from "../models/Solicitud.js";
 
 // TODO: listar con filtros (especie, tamanio, nivelEnergia, aptoNinos, estado) y paginación
 const obtenerMascotas = async (req, res) => {
   try {
-    return pendiente(res);
+    const {
+      page = 1,
+      limit = 6,
+      species,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+    } = req.query;
+
+    const pagina = Number(page);
+
+    const limite = Number(limit);
+
+    const skip = (pagina - 1) * limite;
+
+    const filtros = {};
+
+    if (species) {
+      filtros.species = species;
+    }
+
+    if (size) {
+      filtros.size = size;
+    }
+
+    if (energyLevel) {
+      filtros.energyLevel = energyLevel;
+    }
+
+    if (status) {
+      filtros.status = status;
+    }
+
+    if (goodWithKids !== undefined) {
+      filtros.goodWithKids = goodWithKids === "true";
+    }
+
+    const mascotas = await Mascota.find(filtros)
+      .sort({ _id: 1 })
+      .skip(skip)
+      .limit(limite);
+
+    const totalMascotas = await Mascota.countDocuments(filtros);
+    const totalPaginas = Math.ceil(totalMascotas / limite);
+
+    return res.status(200).json({
+      ok: true,
+      message: "Mascotas encontradas",
+      mascotas,
+      pagina,
+      limite,
+      totalMascotas,
+      totalPaginas,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -12,7 +68,21 @@ const obtenerMascotas = async (req, res) => {
 // TODO: devolver la mascota con ficha médica y datos del refugio
 const obtenerMascotaPorId = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+
+    const mascota = await Mascota.findById(id).populate("shelter", "name");
+
+    if (!mascota) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      message: "Mascota encontrada",
+      mascota,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -21,7 +91,44 @@ const obtenerMascotaPorId = async (req, res) => {
 // TODO: subir req.imagenes a Cloudinary y asignar refugio = req.usuario._id
 const crearMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+    } = req.body;
+
+    const shelter = req.usuario._id;
+
+    const mascota = new Mascota({
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+      shelter,
+    });
+
+    await mascota.save();
+
+    return res.status(201).json({
+      ok: true,
+      message: "Mascota guardada!",
+      mascota,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -30,7 +137,70 @@ const crearMascota = async (req, res) => {
 // TODO: actualizar solo si la mascota es del refugio del usuario (admin puede todo)
 const actualizarMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+
+    const {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+      medicalRecord,
+    } = req.body;
+
+    const data = {
+      name,
+      species,
+      sex,
+      age,
+      size,
+      energyLevel,
+      goodWithKids,
+      status,
+      description,
+      story,
+    };
+
+    if (medicalRecord) {
+      if (medicalRecord.vaccinated !== undefined) {
+        data["medicalRecord.vaccinated"] = medicalRecord.vaccinated;
+      }
+
+      if (medicalRecord.neutered !== undefined) {
+        data["medicalRecord.neutered"] = medicalRecord.neutered;
+      }
+
+      if (medicalRecord.dewormed !== undefined) {
+        data["medicalRecord.dewormed"] = medicalRecord.dewormed;
+      }
+
+      if (medicalRecord.notes !== undefined) {
+        data["medicalRecord.notes"] = medicalRecord.notes;
+      }
+    }
+
+    const mascotaActualizada = await Mascota.findByIdAndUpdate(id, data, {
+      returnDocument: "after",
+      runValidators: true,
+    });
+
+    if (!mascotaActualizada) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      message: "Mascota actualizada",
+      mascotaActualizada,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -39,7 +209,32 @@ const actualizarMascota = async (req, res) => {
 // TODO: eliminar la mascota y sus imágenes de Cloudinary (mismo control de pertenencia)
 const eliminarMascota = async (req, res) => {
   try {
-    return pendiente(res);
+    const { id } = req.params;
+    const solicitudExistente = await Solicitud.findOne({
+      mascotaId: id,
+    });
+
+    if (solicitudExistente) {
+      return res.status(409).json({
+        ok: false,
+        message:
+          "No se puede eliminar una mascota que tiene solicitudes asociadas",
+      });
+    }
+
+    const mascotaEliminada = await Mascota.findByIdAndDelete(id);
+
+    if (!mascotaEliminada) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la mascota",
+      });
+    }
+    return res.status(200).json({
+      ok: true,
+      message: "Mascota eliminada",
+      mascotaEliminada,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }

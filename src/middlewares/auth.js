@@ -3,12 +3,14 @@ import { verificarToken } from "../utils/jwt.js";
 
 export const autenticar = async (req, res, next) => {
   try {
+      
     const token = req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({
         ok: false,
-        message: "La autenticación es requerida",
+        message: "La autenticación es requerida. Por favor, envíe un token válido iniciando sesión.",    
+       
       });
     }
 
@@ -28,7 +30,7 @@ export const autenticar = async (req, res, next) => {
     req.usuario = usuario;
 
     next();
-  } catch (error) {
+  }catch (error) {
     if (
       error.name === "TokenExpiredError" ||
       error.name === "JsonWebTokenError"
