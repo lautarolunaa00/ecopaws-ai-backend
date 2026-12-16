@@ -13,7 +13,6 @@ import {
   handleValidationErrors,
   listarMascotasValidacion,
 } from "../validators/mascota.validator.js";
-import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
 import { cargarImagenes } from "../middlewares/upload.js";

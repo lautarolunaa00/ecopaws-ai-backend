@@ -9,7 +9,6 @@ import {
   crearSolicitudValidacion,
   revisarSolicitudValidacion,
 } from "../validators/solicitud.validator.js";
-import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
 
@@ -21,7 +20,6 @@ rutas.post(
   "/",
   autorizarRoles("usuario"),
   crearSolicitudValidacion,
-  validar,
   crearSolicitud
 );
 rutas.get("/mias", autorizarRoles("usuario"), obtenerMisSolicitudes);
@@ -34,7 +32,6 @@ rutas.patch(
   "/:id/revision",
   autorizarRoles("admin"),
   revisarSolicitudValidacion,
-  validar,
   revisarSolicitud
 );
 

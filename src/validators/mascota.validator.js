@@ -1,11 +1,11 @@
 import { validationResult, check, query } from "express-validator";
 
 export const handleValidationErrors = (req, res, next) => {
-  // preguntar si no hay errores
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
     return res.status(400).json({
       ok: false,
+      message: "Error de validación",
       errors: errors.mapped(),
     });
   }
