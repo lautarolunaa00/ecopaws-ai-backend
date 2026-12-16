@@ -124,10 +124,23 @@ const login = async (req, res) => {
 
     res.cookie("token", token, cookieOptions);
 
-    return res.status(200).json({
-      ok: true,
-      message: "Inicio de sesión exitoso!!",
-    });
+
+
+return res.status(200).json({
+  ok: true,
+  message: "Inicio de sesión exitoso!!",
+  token,
+  usuario: {
+    _id: usuario._id,
+    name: usuario.name,
+    phone: usuario.phone,
+    email: usuario.email,
+    role: usuario.role,
+    emailVerified: usuario.emailVerified,
+  },
+});
+
+
   } catch (error) {
     return res.status(500).json({
       ok: false,
