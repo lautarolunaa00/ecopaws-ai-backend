@@ -1,13 +1,70 @@
+
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken } from "../utils/jwt.js";
 import { enviarCorreoVerificacion } from "../config/mailer.js";
 
-//crear usuario, generar código de verificación y enviarlo por mail
+// Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
-    return pendiente(res);
+    const { name, phone, email, password } = req.body;
+
+    if (!name || !phone || !email || !password) {
+      return res.status(400).json({
+        ok: false,
+        error: "Todos los campos son obligatorios",
+      });
+    }
+
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuarioExistente = await Usuario.findOne({
+      email: emailNormalizado,
+    });
+
+    if (usuarioExistente) {
+      return res.status(409).json({
+        ok: false,
+        error: "Este correo electrónico ya está registrado",
+      });
+    }
+
+    const usuario = new Usuario({
+      name: name.trim(),
+      phone: phone.trim(),
+      email: emailNormalizado,
+      password,
+    });
+
+    const verificationCode = usuario.generateVerificationCode();
+
+    await usuario.save();
+
+    await enviarCorreoVerificacion(
+      usuario.email,
+      usuario.name,
+      verificationCode,
+    );
+
+    return res.status(201).json({
+      ok: true,
+      message: "Registro exitoso. Revisá tu correo para verificar tu cuenta",
+      usuario: {
+        _id: usuario._id,
+        name: usuario.name,
+        phone: usuario.phone,
+        email: usuario.email,
+        emailVerified: usuario.emailVerified,
+      },
+    });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        ok: false,
+        error: "Este correo electrónico ya está registrado",
+      });
+    }
+
     return errorServidor(res, error);
   }
 };
@@ -30,11 +87,12 @@ const verificarEmail = async (req, res) => {
   }
 };
 
-// generar un código nuevo y reenviar el mail
+// Generar un código nuevo y reenviar el mail
 const reenviarCodigo = async (req, res) => {
   try {
     const { email } = req.body;
     const usuario = await Usuario.findOne({ email });
+
     if (!usuario || usuario.emailVerified) {
       return res.status(200).json({
         ok: true,
@@ -42,6 +100,7 @@ const reenviarCodigo = async (req, res) => {
           "Si la cuenta existe y no está verificada, recibirás un nuevo código",
       });
     }
+
     if (usuario.verificationCodeExpires) {
       const fechaGeneracion =
         usuario.verificationCodeExpires.getTime() - 15 * 60 * 1000;
@@ -55,6 +114,7 @@ const reenviarCodigo = async (req, res) => {
         });
       }
     }
+
     const verificationCode = usuario.generateVerificationCode();
 
     await usuario.save();
@@ -75,7 +135,7 @@ const reenviarCodigo = async (req, res) => {
   }
 };
 
-// devolver req.usuario
+// Devolver req.usuario
 const obtenerPerfil = async (req, res) => {
   try {
     return pendiente(res);
@@ -84,7 +144,7 @@ const obtenerPerfil = async (req, res) => {
   }
 };
 
-// Valida credenciales, verifica cuenta activa y guarda el JWT en cookie httpOnly
+// Login
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -99,6 +159,7 @@ const login = async (req, res) => {
     }
 
     const isPasswordValid = await usuario.comparePassword(password);
+
     if (!isPasswordValid) {
       return res.status(403).json({
         ok: false,
@@ -119,28 +180,24 @@ const login = async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 1000 * 60 * 60 * 24, // 1 día
+      maxAge: 1000 * 60 * 60 * 24,
     };
 
     res.cookie("token", token, cookieOptions);
 
-
-
-return res.status(200).json({
-  ok: true,
-  message: "Inicio de sesión exitoso!!",
-  token,
-  usuario: {
-    _id: usuario._id,
-    name: usuario.name,
-    phone: usuario.phone,
-    email: usuario.email,
-    role: usuario.role,
-    emailVerified: usuario.emailVerified,
-  },
-});
-
-
+    return res.status(200).json({
+      ok: true,
+      message: "Inicio de sesión exitoso!!",
+      token,
+      usuario: {
+        _id: usuario._id,
+        name: usuario.name,
+        phone: usuario.phone,
+        email: usuario.email,
+        role: usuario.role,
+        emailVerified: usuario.emailVerified,
+      },
+    });
   } catch (error) {
     return res.status(500).json({
       ok: false,
@@ -149,7 +206,7 @@ return res.status(200).json({
   }
 };
 
-// Valida el código de verificación y activa la cuenta del usuario
+// Verificar cuenta por email
 const verificarCuentaEmail = async (req, res) => {
   try {
     const { email, verificationCode } = req.body;
@@ -179,6 +236,7 @@ const verificarCuentaEmail = async (req, res) => {
     usuario.emailVerified = true;
     usuario.verificationCode = null;
     usuario.verificationCodeExpires = null;
+
     await usuario.save();
 
     return res.status(200).json({
@@ -193,10 +251,11 @@ const verificarCuentaEmail = async (req, res) => {
   }
 };
 
-// Limpia la cookie de sesión
+// Cerrar sesión
 const cerrarSesion = async (req, res) => {
   try {
     res.clearCookie("token");
+
     return res.status(200).json({
       ok: true,
       message: "Cierre de sesión exitoso",
