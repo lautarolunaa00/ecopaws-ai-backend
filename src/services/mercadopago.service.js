@@ -110,7 +110,6 @@ export const obtenerPagoPorId = async (idPago) => {
 
   return respuesta;
 };
-
 // Consultar una suscripción por ID
 export const obtenerSuscripcionPorId = async (idSuscripcion) => {
   if (!idSuscripcion) {
