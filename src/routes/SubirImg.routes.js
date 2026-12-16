@@ -6,7 +6,7 @@ import { parsearArchivos, validarImagenes } from '../middlewares/upload.js';
 import { verificarToken } from "../utils/jwt.js";
 
 
-const router = Router();
+const router = Router();{
 
 // Subir imágenes de una mascota (solo administrador)
 router.post(
@@ -16,6 +16,6 @@ router.post(
   parsearArchivos,
   cargarImagenes,
   subirImagen
-);
+)};
 
 export default router;
