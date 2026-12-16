@@ -1,7 +1,7 @@
 
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
-import { generarToken } from "../utils/jwt.js";
+import { generarToken, opcionesCookie } from "../utils/jwt.js";
 import { enviarCorreoVerificacion } from "../config/mailer.js";
 
 // Crear usuario, generar código de verificación y enviarlo por mail
@@ -138,7 +138,10 @@ const reenviarCodigo = async (req, res) => {
 // Devolver req.usuario
 const obtenerPerfil = async (req, res) => {
   try {
-    return pendiente(res);
+    return res.status(200).json({
+      ok: true,
+      usuario: req.usuario,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
@@ -176,14 +179,7 @@ const login = async (req, res) => {
 
     const token = generarToken(usuario._id);
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 1000 * 60 * 60 * 24,
-    };
-
-    res.cookie("token", token, cookieOptions);
+    res.cookie("token", token, opcionesCookie());
 
     return res.status(200).json({
       ok: true,
@@ -254,7 +250,7 @@ const verificarCuentaEmail = async (req, res) => {
 // Cerrar sesión
 const cerrarSesion = async (req, res) => {
   try {
-    res.clearCookie("token");
+    res.clearCookie("token", opcionesCookie());
 
     return res.status(200).json({
       ok: true,

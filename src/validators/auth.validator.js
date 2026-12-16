@@ -27,7 +27,20 @@ export const registroValidacion = [
     .withMessage("La contraseña debe tener al menos 8 caracteres"),
 ];
 
-export const verificarEmailValidacion = []; // Trabajo de compañeros
+export const verificarEmailValidacion = [
+  check("email")
+    .trim()
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .isEmail()
+    .withMessage("El email no es válido")
+    .normalizeEmail(),
+
+  check("verificationCode")
+    .trim()
+    .notEmpty()
+    .withMessage("El código de verificación es obligatorio"),
+];
 
 export const reenviarCodigoValidacion = [
   check("email")
