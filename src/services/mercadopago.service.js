@@ -110,3 +110,18 @@ export const obtenerPagoPorId = async (idPago) => {
 
   return respuesta;
 };
+
+// Consultar una suscripción por ID
+export const obtenerSuscripcionPorId = async (idSuscripcion) => {
+  if (!idSuscripcion) {
+    throw new Error("El ID de la suscripción es obligatorio");
+  }
+
+  const suscripcion = new PreApproval(clienteMP);
+
+  const respuesta = await suscripcion.get({
+    id: idSuscripcion,
+  });
+
+  return respuesta;
+};
