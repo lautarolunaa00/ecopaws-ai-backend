@@ -89,7 +89,6 @@ const obtenerMascotaPorId = async (req, res) => {
 };
 
 // Crea una mascota asignando como refugio al admin autenticado
-// TODO: subir imágenes recibidas a Cloudinary y guardarlas en images
 const crearMascota = async (req, res) => {
   try {
     const {
@@ -103,6 +102,7 @@ const crearMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
     } = req.body;
 
@@ -119,6 +119,7 @@ const crearMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
       shelter,
     });
@@ -151,6 +152,7 @@ const actualizarMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
     } = req.body;
 
@@ -165,6 +167,7 @@ const actualizarMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
     };
 
     if (medicalRecord) {

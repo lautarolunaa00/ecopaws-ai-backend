@@ -1,53 +1,46 @@
+import fileUpload from "express-fileupload";
 
-// 1. Parsear archivos
-export const parsearArchivos = async (req, res, next) => {
-  try {
-    
-    next();
+const FORMATOS_PERMITIDOS = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+];
 
-  } catch (error) {
-    return res.status(400).json({
-      ok: false,
-      message: 'Error al procesar los archivos',
-    });
-  }
-};
+// 1. Lee el multipart/form-data en memoria (máx. 5 MB por archivo)
+export const parsearArchivos = fileUpload({
+  limits: { fileSize: 5 * 1024 * 1024 },
+  abortOnLimit: true,
+  responseOnLimit: "La imagen supera el máximo de 5 MB",
+});
 
-
-// 2. Validar imágenes
+// 2. Valida el campo "imagenes" y lo deja en req.imagenes
 export const validarImagenes = (req, res, next) => {
-  const formatosPermitidos = [
-    'image/jpeg',
-    'image/png',
-    'image/gif',
-    'image/webp',
-  ];
+  const imagenes = [].concat(req.files?.imagenes || []);
 
-  if (!req.imagenes || req.imagenes.length === 0) {
+  if (imagenes.length === 0) {
     return res.status(400).json({
       ok: false,
-      message: 'No se enviaron imágenes',
+      message: "No se enviaron imágenes",
     });
   }
 
-  if (req.imagenes.length > 5) {
+  if (imagenes.length > 5) {
     return res.status(400).json({
       ok: false,
-      message: 'Solo se permiten 5 imágenes',
+      message: "Solo se permiten 5 imágenes",
     });
   }
 
-  const formatoInvalido = req.imagenes.some(
-    imagen => !formatosPermitidos.includes(imagen.mimetype)
-  );
-
-  if (formatoInvalido) {
+  if (imagenes.some((imagen) => !FORMATOS_PERMITIDOS.includes(imagen.mimetype))) {
     return res.status(400).json({
       ok: false,
-      message: 'Formato de imagen no permitido',
+      message: "Formato de imagen no permitido",
     });
   }
 
+  req.imagenes = imagenes;
   next();
 };
 
+export const cargarImagenes = [parsearArchivos, validarImagenes];

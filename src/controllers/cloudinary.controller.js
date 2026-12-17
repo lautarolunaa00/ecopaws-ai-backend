@@ -1,56 +1,29 @@
-import { v2 as cloudinary } from 'cloudinary';
-import Mascota from '../models/Mascota.js';
+import cloudinary from "../config/cloudinary.js";
+import { errorServidor } from "../utils/respuestas.js";
 
-// Subir imágenes
+// Sube las imágenes a Cloudinary y devuelve { url, publicId } de cada una.
+// La mascota las guarda después, al crearse o editarse.
 const subirImagen = async (req, res) => {
   try {
-    const { id } = req.params;
-
-    // Buscar mascota
-    const mascota = await Mascota.findById(id);
-
-    if (!mascota) {
-      return res.status(404).json({
-        ok: false,
-        message: 'No existe esa mascota',
-      });
-    }
-
-    // Obtener imágenes
-    const imagenes = req.imagenes;
-
-    // Subir imágenes a Cloudinary
     const resultados = await Promise.all(
-      imagenes.map(async (imagen) => {
-        const dataUri = `data:${imagen.mimetype};base64,${imagen.buffer.toString('base64')}`;
-
-        return await cloudinary.uploader.upload(dataUri, {
-          folder: 'mascotas',
-        });
-      })
+      req.imagenes.map((imagen) => {
+        const dataUri = `data:${imagen.mimetype};base64,${imagen.data.toString("base64")}`;
+        return cloudinary.uploader.upload(dataUri, { folder: "mascotas" });
+      }),
     );
 
-    // Preparar imágenes para MongoDB
-    const nuevasImagenes = resultados.map(resultado => ({
+    const images = resultados.map((resultado) => ({
       url: resultado.secure_url,
       publicId: resultado.public_id,
     }));
 
-    // Guardar imágenes
-    mascota.images.push(...nuevasImagenes);
-    await mascota.save();
-
     return res.status(200).json({
       ok: true,
-      message: 'Imágenes subidas correctamente',
-      images: mascota.images,
+      message: "Imágenes subidas correctamente",
+      images,
     });
-
   } catch (error) {
-    return res.status(500).json({
-      ok: false,
-      message: error.message,
-    });
+    return errorServidor(res, error);
   }
 };
 
