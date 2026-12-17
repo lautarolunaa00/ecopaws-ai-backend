@@ -112,6 +112,7 @@ export const obtenerPagoPorId = async (idPago) => {
 };
 // Consultar una suscripción por ID
 export const obtenerSuscripcionPorId = async (idSuscripcion) => {
+
   if (!idSuscripcion) {
     throw new Error("El ID de la suscripción es obligatorio");
   }
@@ -123,4 +124,31 @@ export const obtenerSuscripcionPorId = async (idSuscripcion) => {
   });
 
   return respuesta;
+
+};
+
+// Consultar un cobro autorizado de una suscripción
+export const obtenerCobroAutorizadoPorId = async (idCobro) => {
+  if (!idCobro) {
+    throw new Error("El ID del cobro autorizado es obligatorio");
+  }
+
+  const respuesta = await fetch(
+    `https://api.mercadopago.com/authorized_payments/${idCobro}`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${process.env.MP_ACCESS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  if (!respuesta.ok) {
+    throw new Error(
+      `Error al consultar el cobro autorizado: ${respuesta.status}`
+    );
+  }
+
+  return await respuesta.json();
 };
