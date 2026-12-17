@@ -12,6 +12,7 @@ import {
   crearSuscripcionMensual,
   obtenerPagoPorId,
   obtenerSuscripcionPorId,
+  obtenerCobroAutorizadoPorId,
 } from "../services/mercadopago.service.js";
 
 // Verificar la firma de las notificaciones de Mercado Pago
@@ -19,7 +20,8 @@ const verificarFirmaWebhook = (req) => {
   const secret = process.env.MP_WEBHOOK_SECRET;
   const xSignature = req.headers["x-signature"];
   const xRequestId = req.headers["x-request-id"];
-  const dataId = req.query["data.id"];
+  const dataId =
+    req.query["data.id"] || req.body?.data?.id;
 
   if (!secret || !xSignature || !xRequestId || !dataId) {
     return false;
@@ -46,12 +48,37 @@ const verificarFirmaWebhook = (req) => {
     .update(manifest)
     .digest("hex");
 
+  if (!/^[a-f0-9]{64}$/i.test(firmaRecibida)) {
+    return false;
+  }
+
   const firmaBuffer = Buffer.from(firmaRecibida, "hex");
   const calculadaBuffer = Buffer.from(firmaCalculada, "hex");
 
   return (
     firmaBuffer.length === calculadaBuffer.length &&
     crypto.timingSafeEqual(firmaBuffer, calculadaBuffer)
+  );
+};
+
+// Convertir estados de Mercado Pago a estados de EcoPaws
+const obtenerEstadoDonacion = (estadoPago) => {
+  if (["approved", "processed"].includes(estadoPago)) {
+    return "aprobada";
+  }
+
+  if (["rejected", "cancelled"].includes(estadoPago)) {
+    return "rechazada";
+  }
+
+  return "pendiente";
+};
+
+// Comprobar que el importe y la moneda coincidan
+const validarDatosPago = (pago, donacion) => {
+  return (
+    Number(pago.transaction_amount) === donacion.monto &&
+    pago.currency_id === donacion.moneda
   );
 };
 
@@ -69,13 +96,13 @@ const crearDonacion = async (req, res) => {
     });
 
     try {
-      // Crear preferencia o suscripción según el tipo
+      // Crear preferencia o suscripción
       const pago =
         tipo === "unica"
           ? await crearPreferenciaDonacion(donacion)
           : await crearSuscripcionMensual(donacion);
 
-      // Guardar los identificadores de Mercado Pago
+      // Guardar identificadores de Mercado Pago
       if (tipo === "unica") {
         donacion.mpPreferenceId = pago.id;
       } else {
@@ -97,6 +124,11 @@ const crearDonacion = async (req, res) => {
         donacion,
       });
     } catch (error) {
+      console.error(
+        "Error al crear el pago:",
+        error.response?.data || error.message
+      );
+
       // Conservar la donación aunque falle Mercado Pago
       donacion.estadoCreacionPago = "error";
       donacion.errorCreacionPago = {
@@ -116,10 +148,86 @@ const crearDonacion = async (req, res) => {
   }
 };
 
-// Recibir y verificar notificaciones de Mercado Pago
+// Procesar notificaciones de pagos únicos
+const procesarPagoUnico = async (idRecurso) => {
+  const pago = await obtenerPagoPorId(idRecurso);
+
+  if (!pago.external_reference) {
+    return;
+  }
+
+  const donacion = await Donacion.findById(
+    pago.external_reference
+  );
+
+  if (!donacion || donacion.tipo !== "unica") {
+    return;
+  }
+
+  if (!validarDatosPago(pago, donacion)) {
+    throw new Error("Los datos del pago no coinciden con la donación");
+  }
+
+  donacion.mpPaymentId = String(pago.id);
+  donacion.estado = obtenerEstadoDonacion(pago.status);
+
+  await donacion.save();
+};
+
+// Procesar notificaciones de suscripciones
+const procesarSuscripcion = async (idRecurso) => {
+  const suscripcion = await obtenerSuscripcionPorId(idRecurso);
+
+  if (!suscripcion.external_reference) {
+    return;
+  }
+
+  const donacion = await Donacion.findOne({
+    _id: suscripcion.external_reference,
+    mpSubscriptionId: String(suscripcion.id),
+    tipo: "mensual",
+  });
+
+  if (!donacion) {
+    return;
+  }
+
+  // La autorización de la suscripción no confirma un cobro.
+  // El cobro se procesa con subscription_authorized_payment.
+};
+
+// Procesar cobros recurrentes de suscripciones mensuales
+const procesarCobroMensual = async (idRecurso) => {
+  const cobro = await obtenerCobroAutorizadoPorId(idRecurso);
+
+  if (!cobro.preapproval_id) {
+    return;
+  }
+
+  const donacion = await Donacion.findOne({
+    mpSubscriptionId: String(cobro.preapproval_id),
+    tipo: "mensual",
+  });
+
+  if (!donacion) {
+    return;
+  }
+
+  if (!validarDatosPago(cobro, donacion)) {
+    throw new Error(
+      "Los datos del cobro mensual no coinciden con la donación"
+    );
+  }
+
+  donacion.mpPaymentId = String(cobro.id);
+  donacion.estado = obtenerEstadoDonacion(cobro.status);
+
+  await donacion.save();
+};
+
+// Recibir y procesar notificaciones de Mercado Pago
 const webhookMercadoPago = async (req, res) => {
   try {
-    // Verificar autenticidad de la notificación
     if (!verificarFirmaWebhook(req)) {
       return res.status(401).json({
         ok: false,
@@ -128,96 +236,53 @@ const webhookMercadoPago = async (req, res) => {
     }
 
     const tipoNotificacion =
-      req.query.type || req.body.type;
+      req.query.type || req.body?.type;
 
-    const idRecurso = req.query["data.id"];
+    const idRecurso =
+      req.query["data.id"] || req.body?.data?.id;
 
-    // Procesar pagos únicos y cobros de suscripciones
-    if (tipoNotificacion === "payment") {
-      const pago = await obtenerPagoPorId(idRecurso);
-
-      if (!pago.external_reference) {
-        return res.status(200).json({
-          ok: true,
-          message: "Pago recibido sin referencia de donación",
-        });
-      }
-
-      const donacion = await Donacion.findById(
-        pago.external_reference
-      );
-
-      if (!donacion) {
-        return res.status(200).json({
-          ok: true,
-          message: "No se encontró la donación asociada",
-        });
-      }
-
-      // Comprobar que el importe y la moneda coincidan
-      if (
-        Number(pago.transaction_amount) !== donacion.monto ||
-        pago.currency_id !== donacion.moneda
-      ) {
-        return res.status(400).json({
-          ok: false,
-          message: "Los datos del pago no coinciden con la donación",
-        });
-      }
-
-      let nuevoEstado = "pendiente";
-
-      if (pago.status === "approved") {
-        nuevoEstado = "aprobada";
-      } else if (
-        ["rejected", "cancelled"].includes(pago.status)
-      ) {
-        nuevoEstado = "rechazada";
-      }
-
-      // Actualizar el pago de forma idempotente
-      if (donacion.mpPaymentId !== String(pago.id)) {
-        donacion.mpPaymentId = String(pago.id);
-        donacion.estado = nuevoEstado;
-
-        await donacion.save();
-      }
-
-      return res.status(200).json({
-        ok: true,
-        message: "Notificación de pago procesada",
+    if (!idRecurso) {
+      return res.status(400).json({
+        ok: false,
+        message: "Falta el ID del recurso notificado",
       });
     }
 
-    // Verificar notificaciones de suscripciones mensuales
-    if (tipoNotificacion === "subscription_preapproval") {
-      const suscripcion = await obtenerSuscripcionPorId(idRecurso);
+    switch (tipoNotificacion) {
+      case "payment":
+        await procesarPagoUnico(idRecurso);
+        break;
 
-      if (suscripcion.external_reference) {
-        await Donacion.findOne({
-          _id: suscripcion.external_reference,
-          mpSubscriptionId: String(suscripcion.id),
+      case "subscription_preapproval":
+        await procesarSuscripcion(idRecurso);
+        break;
+
+      case "subscription_authorized_payment":
+        await procesarCobroMensual(idRecurso);
+        break;
+
+      default:
+        return res.status(200).json({
+          ok: true,
+          message: "Notificación recibida sin procesamiento",
         });
-      }
-
-      // La autorización de una suscripción no confirma un cobro.
-      return res.status(200).json({
-        ok: true,
-        message: "Notificación de suscripción recibida",
-      });
     }
 
-    // Reconocer notificaciones que no procesamos todavía
     return res.status(200).json({
       ok: true,
-      message: "Notificación recibida",
+      message: "Notificación procesada correctamente",
     });
   } catch (error) {
+    console.error(
+      "Error al procesar webhook:",
+      error.response?.data || error.message
+    );
+
     return errorServidor(res, error);
   }
 };
 
-// Obtener el historial del usuario autenticado
+// Obtener historial del usuario autenticado
 const obtenerMisDonaciones = async (req, res) => {
   try {
     const donaciones = await Donacion.find({
