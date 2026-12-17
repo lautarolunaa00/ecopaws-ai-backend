@@ -8,6 +8,7 @@ import mascotaRutas from "./src/routes/mascota.routes.js";
 import solicitudRutas from "./src/routes/solicitud.routes.js";
 import donacionRutas from "./src/routes/donacion.routes.js";
 import iaRutas from "./src/routes/ia.routes.js";
+import subirImgRutas from "./src/routes/SubirImg.routes.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -39,6 +40,7 @@ app.use("/api/mascotas", mascotaRutas);
 app.use("/api/solicitudes", solicitudRutas);
 app.use("/api/donaciones", donacionRutas);
 app.use("/api/ia", iaRutas);
+app.use("/api/subir-img", subirImgRutas);
 
 // Ruta inexistente
 app.use((req, res) => {

@@ -1,16 +1,12 @@
-import { Router } from 'express';
-import { subirImagen } from '../controllers/cloudinary.controller.js';
-import { parsearArchivos, validarImagenes } from '../middlewares/upload.js';
-import { verificarToken } from "../utils/jwt.js";
+import { Router } from "express";
+import { subirImagen } from "../controllers/cloudinary.controller.js";
+import { cargarImagenes } from "../middlewares/upload.js";
+import { autenticar } from "../middlewares/auth.js";
+import { autorizarRoles } from "../middlewares/rol.js";
 
-const router = Router();{
-router.post(
-  '/:id',
-  verificarToken ,
-  validarImagenes,
-  parsearArchivos,
-  cargarImagenes,
-  subirImagen
-)};
+const router = Router();
+
+// Solo admin: sube la foto a Cloudinary y devuelve la URL
+router.post("/", autenticar, autorizarRoles("admin"), cargarImagenes, subirImagen);
 
 export default router;
