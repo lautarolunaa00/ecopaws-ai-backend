@@ -203,6 +203,7 @@ const actualizarMascota = async (req, res) => {
     return res.status(200).json({
       ok: true,
       message: "Mascota actualizada",
+      mascota: mascotaActualizada,
       mascotaActualizada,
     });
   } catch (error) {
