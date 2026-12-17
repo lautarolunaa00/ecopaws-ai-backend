@@ -7,12 +7,8 @@ const FORMATOS_PERMITIDOS = [
   "image/webp",
 ];
 
-// 1. Lee el multipart/form-data en memoria (máx. 5 MB por archivo)
-export const parsearArchivos = fileUpload({
-  limits: { fileSize: 5 * 1024 * 1024 },
-  abortOnLimit: true,
-  responseOnLimit: "La imagen supera el máximo de 5 MB",
-});
+// 1. Lee el multipart/form-data en memoria
+export const parsearArchivos = fileUpload();
 
 // 2. Valida el campo "imagenes" y lo deja en req.imagenes
 export const validarImagenes = (req, res, next) => {
