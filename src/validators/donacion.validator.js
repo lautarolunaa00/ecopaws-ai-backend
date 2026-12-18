@@ -1,8 +1,7 @@
 import { check } from "express-validator";
 
-// Validaciones para crear una donación
+// Validaciones para crear una donación única
 export const crearDonacionValidacion = [
-  // Validar monto
   check("monto")
     .notEmpty()
     .withMessage("El monto es obligatorio")
@@ -10,29 +9,20 @@ export const crearDonacionValidacion = [
     .withMessage("El monto debe ser un número mayor a cero")
     .toFloat(),
 
-  // Validar tipo de donación
   check("tipo")
-    .trim()
-    .notEmpty()
-    .withMessage("El tipo de donación es obligatorio")
-    .isIn(["unica", "mensual"])
-    .withMessage("El tipo debe ser unica o mensual"),
+    .optional()
+    .equals("unica")
+    .withMessage("Actualmente solo se permiten donaciones únicas"),
 
-  // Validar nombre (opcional)
   check("donanteNombre")
     .optional({ checkFalsy: true })
     .trim()
     .isLength({ max: 100 })
     .withMessage("El nombre no puede superar los 100 caracteres"),
 
-  // Validar correo
   check("donanteEmail")
-    .if((value, { req }) =>
-      req.body.tipo === "mensual" || Boolean(value?.trim())
-    )
+    .optional({ checkFalsy: true })
     .trim()
-    .notEmpty()
-    .withMessage("El correo es obligatorio para donaciones mensuales")
     .isEmail()
     .withMessage("El correo electrónico no es válido")
     .normalizeEmail(),

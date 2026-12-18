@@ -44,7 +44,7 @@ const donacionSchema = new mongoose.Schema(
 
     tipo: {
       type: String,
-      enum: ["unica", "mensual"],
+      enum: ["unica"],
       required: true,
     },
 
@@ -54,11 +54,6 @@ const donacionSchema = new mongoose.Schema(
     },
 
     mpPaymentId: {
-      type: String,
-      default: null,
-    },
-
-    mpSubscriptionId: {
       type: String,
       default: null,
     },
