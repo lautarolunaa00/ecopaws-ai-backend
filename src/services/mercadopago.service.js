@@ -43,6 +43,7 @@ export const crearPreferenciaDonacion = async (donacion) => {
       },
     ],
     external_reference: donacion._id.toString(),
+    notification_url: process.env.MP_WEBHOOK_URL,
   };
 
   const preferenciaPago = new Preference(clienteMP);
