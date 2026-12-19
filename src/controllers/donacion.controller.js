@@ -1,30 +1,290 @@
-import { pendiente, errorServidor } from "../utils/respuestas.js";
+import crypto from "node:crypto";
 
-// TODO: crear la Donacion pendiente y devolver el init_point de MercadoPago (preferencia si es única, suscripción si es mensual)
+import Donacion from "../models/Donacion.js";
+
+import { generarTokenDonacion, verificarTokenDonacion } from "../utils/jwt.js";
+
+import {
+  errorServidor,
+  errorServicioExterno,
+} from "../utils/respuestas.js";
+
+import {
+  crearPreferenciaDonacion,
+  obtenerPagoPorId,
+} from "../services/mercadopago.service.js";
+
+// Verificar la firma de las notificaciones de Mercado Pago
+const verificarFirmaWebhook = (req) => {
+  const secret = process.env.MP_WEBHOOK_SECRET;
+  const xSignature = req.headers["x-signature"];
+  const xRequestId = req.headers["x-request-id"];
+  const dataId = req.query["data.id"] || req.body?.data?.id;
+
+  if (!secret || !xSignature || !xRequestId || !dataId) {
+    return false;
+  }
+
+  const partes = xSignature.split(",");
+
+  const timestamp = partes
+    .find((parte) => parte.trim().startsWith("ts="))
+    ?.split("=")[1];
+
+  const firmaRecibida = partes
+    .find((parte) => parte.trim().startsWith("v1="))
+    ?.split("=")[1];
+
+  if (!timestamp || !firmaRecibida) {
+    return false;
+  }
+
+  const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${timestamp};`;
+
+  const firmaCalculada = crypto
+    .createHmac("sha256", secret)
+    .update(manifest)
+    .digest("hex");
+
+  if (!/^[a-f0-9]{64}$/i.test(firmaRecibida)) {
+    return false;
+  }
+
+  const firmaBuffer = Buffer.from(firmaRecibida, "hex");
+  const calculadaBuffer = Buffer.from(firmaCalculada, "hex");
+
+  return (
+    firmaBuffer.length === calculadaBuffer.length &&
+    crypto.timingSafeEqual(firmaBuffer, calculadaBuffer)
+  );
+};
+
+// Comprobar que el importe y la moneda coincidan
+const validarDatosPago = (pago, donacion) => {
+  return (
+    Number(pago.transaction_amount) === Number(donacion.monto) &&
+    pago.currency_id === donacion.moneda
+  );
+};
+
+// Crear una donación única y generar su pago en Mercado Pago
 const crearDonacion = async (req, res) => {
   try {
-    return pendiente(res);
+    const { monto, donanteNombre, donanteEmail } = req.body;
+
+    const donacion = await Donacion.create({
+      monto,
+      tipo: "unica",
+      donanteNombre: donanteNombre || null,
+      donanteEmail: donanteEmail || null,
+    });
+
+     const tokenConsulta = generarTokenDonacion(donacion._id.toString());
+
+    try {
+      const pago = await crearPreferenciaDonacion(
+  donacion,
+  tokenConsulta
+);
+
+      donacion.mpPreferenceId = pago.id;
+      donacion.estadoCreacionPago = "exitoso";
+      donacion.errorCreacionPago = {
+        mensaje: null,
+        fecha: null,
+      };
+
+      await donacion.save();
+
+      return res.status(201).json({
+        ok: true,
+        message: "Donación creada correctamente",
+        init_point: pago.init_point,
+        donacion,
+      });
+    } catch (error) {
+      console.error(
+        "Error al crear el pago:",
+        error.response?.data || error.message
+      );
+
+      donacion.estadoCreacionPago = "error";
+      donacion.errorCreacionPago = {
+        mensaje: "No se pudo crear el pago en Mercado Pago",
+        fecha: new Date(),
+      };
+
+      await donacion.save();
+
+      return errorServicioExterno(
+        res,
+        "No se pudo iniciar el pago. La donación quedó registrada."
+      );
+    }
   } catch (error) {
     return errorServidor(res, error);
   }
 };
 
-// TODO: consultar el pago en MercadoPago y actualizar mpPaymentId y estado de la Donacion
+// Procesar pagos únicos
+const procesarPagoUnico = async (idRecurso) => {
+  const pago = await obtenerPagoPorId(idRecurso);
+
+  if (!pago.external_reference) {
+    return;
+  }
+
+  const donacion = await Donacion.findById(pago.external_reference);
+
+  if (!donacion || donacion.tipo !== "unica") {
+    return;
+  }
+
+  if (!validarDatosPago(pago, donacion)) {
+    throw new Error("Los datos del pago no coinciden con la donación");
+  }
+
+  donacion.mpPaymentId = String(pago.id);
+
+  if (pago.status === "approved") {
+    donacion.estado = "aprobada";
+  } else if (["rejected", "cancelled"].includes(pago.status)) {
+    donacion.estado = "rechazada";
+  } else {
+    donacion.estado = "pendiente";
+  }
+
+  await donacion.save();
+};
+
+// Recibir notificaciones de Mercado Pago
 const webhookMercadoPago = async (req, res) => {
   try {
-    return pendiente(res);
+    if (!verificarFirmaWebhook(req)) {
+      return res.status(401).json({
+        ok: false,
+        message: "Notificación no autorizada",
+      });
+    }
+
+    const tipoNotificacion =
+      req.query.type || req.body?.type;
+
+    const idRecurso =
+      req.query["data.id"] || req.body?.data?.id;
+
+    if (!idRecurso) {
+      return res.status(400).json({
+        ok: false,
+        message: "Falta el ID del recurso notificado",
+      });
+    }
+
+    if (tipoNotificacion !== "payment") {
+      return res.status(200).json({
+        ok: true,
+        message: "Notificación recibida sin procesamiento",
+      });
+    }
+
+    await procesarPagoUnico(idRecurso);
+
+    return res.status(200).json({
+      ok: true,
+      message: "Notificación procesada correctamente",
+    });
   } catch (error) {
+    console.error(
+      "Error al procesar webhook:",
+      error.response?.data || error.message
+    );
+
     return errorServidor(res, error);
   }
 };
 
-// TODO: listar las donaciones del usuario autenticado
+// Obtener historial del usuario autenticado
 const obtenerMisDonaciones = async (req, res) => {
   try {
-    return pendiente(res);
+    const donaciones = await Donacion.find({
+      usuario: req.usuario._id,
+    }).sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      ok: true,
+      message: "Donaciones obtenidas correctamente",
+      donaciones,
+    });
   } catch (error) {
     return errorServidor(res, error);
   }
 };
 
-export { crearDonacion, webhookMercadoPago, obtenerMisDonaciones };
+
+// Consultar el estado de una donación
+
+const obtenerEstadoDonacion = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tokenConsulta } = req.query;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        ok: false,
+        message: "El identificador de la donación no es válido.",
+      });
+    }
+
+    if (!tokenConsulta || typeof tokenConsulta !== "string") {
+      return res.status(401).json({
+        ok: false,
+        message: "Se requiere un token de consulta.",
+      });
+    }
+
+    const decoded = verificarTokenDonacion(tokenConsulta);
+
+    if (decoded.donacionId !== id) {
+      return res.status(403).json({
+        ok: false,
+        message: "No tenés permiso para consultar esta donación.",
+      });
+    }
+
+    const donacion = await Donacion.findById(id).select(
+      "estado monto moneda tipo createdAt"
+    );
+
+    if (!donacion) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la donación.",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      donacion,
+    });
+  } catch (error) {
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError"
+    ) {
+      return res.status(401).json({
+        ok: false,
+        message: "El token de consulta es inválido o expiró.",
+      });
+    }
+
+    return errorServidor(res, error);
+  }
+};
+
+
+export {
+  crearDonacion,
+  webhookMercadoPago,
+  obtenerMisDonaciones,
+  obtenerEstadoDonacion
+};

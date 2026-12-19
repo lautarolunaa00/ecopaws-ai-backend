@@ -22,3 +22,27 @@ export const verificarToken = (token) => {
 };
 
 
+
+export const generarTokenDonacion = (donacionId) => {
+  return jwt.sign(
+    {
+      donacionId,
+      tipo: "consulta_donacion",
+    },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: "24h",
+    }
+  );
+};
+
+
+export const verificarTokenDonacion = (token) => {
+  const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+  if (decoded.tipo !== "consulta_donacion" || !decoded.donacionId) {
+    throw new Error("Token de consulta inválido");
+  }
+
+  return decoded;
+};
