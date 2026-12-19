@@ -1,29 +1,38 @@
-import nodemailer from "nodemailer";
-
-let transportador = null;
-
 export const correoConfigurado = () => {
-  return Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+  return Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_REMITENTE);
 };
 
-export const obtenerTransportador = () => {
+export const enviarCorreo = async ({ destinatario, asunto, html }) => {
   if (!correoConfigurado()) {
-    return null;
+    throw new Error("El servicio de correo no está configurado");
   }
 
-  if (!transportador) {
-    transportador = nodemailer.createTransport({
-      host: process.env.EMAIL_HOST,
-      port: Number(process.env.EMAIL_PORT),
-      secure: false,
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: {
+        name: "EcoPaws",
+        email: process.env.EMAIL_REMITENTE,
       },
-    });
+      to: [{ email: destinatario }],
+      subject: asunto,
+      htmlContent: html,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorDetalle = await response.text();
+    throw new Error(
+      `Error al enviar correo (${response.status}): ${errorDetalle}`,
+    );
   }
 
-  return transportador;
+  return await response.json();
 };
 
 export const enviarCorreoVerificacion = async (
@@ -31,16 +40,9 @@ export const enviarCorreoVerificacion = async (
   name,
   verificationCode,
 ) => {
-  const transportador = obtenerTransportador();
-
-  if (!transportador) {
-    throw new Error("El servicio de correo no está configurado");
-  }
-
-  const mailOptions = {
-    from: process.env.EMAIL_FROM,
-    to: email,
-    subject: "Verificá tu correo en EcoPaws",
+  await enviarCorreo({
+    destinatario: email,
+    asunto: "Verificá tu correo en EcoPaws",
     html: `
       <h2>¡Bienvenido/a a EcoPaws, ${name}!</h2>
       <p>Gracias por registrarte en nuestra comunidad.</p>
@@ -51,50 +53,35 @@ export const enviarCorreoVerificacion = async (
       <p>Este código expira en 15 minutos.</p>
       <p>Si no creaste una cuenta en EcoPaws, ignorá este correo.</p>
     `,
-  };
-  await transportador.sendMail(mailOptions);
+  });
 };
 
 export const enviarCorreoAprobacion = async (email, name, nombreMascota) => {
-  const transportador = obtenerTransportador();
-
-  if (!transportador) {
-    throw new Error("El servicio de correo no está configurado");
-  }
-  const mailOptions = {
-    from: process.env.EMAIL_FROM,
-    to: email,
-    subject: "¡Felicidades! Tu solicitud de adopción fue aprobada",
+  await enviarCorreo({
+    destinatario: email,
+    asunto: "¡Felicidades! Tu solicitud de adopción fue aprobada",
     html: `
-<h2>¡Felicidades, ${name}!</h2>
-    <h1>¡${nombreMascota} está un paso más cerca de formar parte de tu familia!</h1>
-    <p>Tu solicitud de adopción ha sido aprobada.</p>
-    <p>Gracias por darle la oportunidad de tener un hogar lleno de amor.</p>
-    <p>Comunicate con el refugio para coordinar la entrega de tu mascota.</p>
-    <p>¡Gracias por ser parte de EcoPaws!</p>
+      <h2>¡Felicidades, ${name}!</h2>
+      <h1>¡${nombreMascota} está un paso más cerca de formar parte de tu familia!</h1>
+      <p>Tu solicitud de adopción ha sido aprobada.</p>
+      <p>Gracias por darle la oportunidad de tener un hogar lleno de amor.</p>
+      <p>Comunicate con el refugio para coordinar la entrega de tu mascota.</p>
+      <p>¡Gracias por ser parte de EcoPaws!</p>
     `,
-  };
-  await transportador.sendMail(mailOptions);
+  });
 };
 
 export const enviarCorreoRechazo = async (email, name, nombreMascota) => {
-  const transportador = obtenerTransportador();
-
-  if (!transportador) {
-    throw new Error("El servicio de correo no está configurado");
-  }
-  const mailOptions = {
-    from: process.env.EMAIL_FROM,
-    to: email,
-    subject: "Novedades sobre tu solicitud de adopción",
+  await enviarCorreo({
+    destinatario: email,
+    asunto: "Novedades sobre tu solicitud de adopción",
     html: `
-     <h2>${name}, lo lamentamos mucho.</h2>
+      <h2>${name}, lo lamentamos mucho.</h2>
       <p>En esta oportunidad, tu solicitud de adopción de ${nombreMascota} no ha sido aprobada.</p>
       <p>Gracias por querer darle la oportunidad de tener un hogar lleno de amor.</p>
       <p>Podés comunicarte con el refugio para obtener más información sobre la decisión.</p>
       <p>¡No te desanimes! Hay muchas mascotas esperando encontrar una familia.</p>
       <p>¡Gracias por ser parte de EcoPaws!</p>
     `,
-  };
-  await transportador.sendMail(mailOptions);
+  });
 };

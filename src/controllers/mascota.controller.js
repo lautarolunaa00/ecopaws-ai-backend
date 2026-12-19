@@ -2,7 +2,7 @@ import { errorServidor } from "../utils/respuestas.js";
 import Mascota from "../models/Mascota.js";
 import Solicitud from "../models/Solicitud.js";
 
-// TODO: listar con filtros (especie, tamanio, nivelEnergia, aptoNinos, estado) y paginación
+// Lista mascotas con filtros opcionales y paginación
 const obtenerMascotas = async (req, res) => {
   try {
     const {
@@ -65,7 +65,7 @@ const obtenerMascotas = async (req, res) => {
   }
 };
 
-// TODO: devolver la mascota con ficha médica y datos del refugio
+// Devuelve una mascota por ID junto con el nombre del refugio
 const obtenerMascotaPorId = async (req, res) => {
   try {
     const { id } = req.params;
@@ -88,7 +88,7 @@ const obtenerMascotaPorId = async (req, res) => {
   }
 };
 
-// TODO: subir req.imagenes a Cloudinary y asignar refugio = req.usuario._id
+// Crea una mascota asignando como refugio al admin autenticado
 const crearMascota = async (req, res) => {
   try {
     const {
@@ -102,6 +102,7 @@ const crearMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
     } = req.body;
 
@@ -118,6 +119,7 @@ const crearMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
       shelter,
     });
@@ -134,7 +136,7 @@ const crearMascota = async (req, res) => {
   }
 };
 
-// TODO: actualizar solo si la mascota es del refugio del usuario (admin puede todo)
+// Actualiza los datos de una mascota existente
 const actualizarMascota = async (req, res) => {
   try {
     const { id } = req.params;
@@ -150,6 +152,7 @@ const actualizarMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
       medicalRecord,
     } = req.body;
 
@@ -164,6 +167,7 @@ const actualizarMascota = async (req, res) => {
       status,
       description,
       story,
+      images,
     };
 
     if (medicalRecord) {
@@ -199,6 +203,7 @@ const actualizarMascota = async (req, res) => {
     return res.status(200).json({
       ok: true,
       message: "Mascota actualizada",
+      mascota: mascotaActualizada,
       mascotaActualizada,
     });
   } catch (error) {
@@ -206,7 +211,8 @@ const actualizarMascota = async (req, res) => {
   }
 };
 
-// TODO: eliminar la mascota y sus imágenes de Cloudinary (mismo control de pertenencia)
+// Elimina una mascota solo si no tiene solicitudes asociadas
+// TODO: eliminar también sus imágenes de Cloudinary por publicId
 const eliminarMascota = async (req, res) => {
   try {
     const { id } = req.params;

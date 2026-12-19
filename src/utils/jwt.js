@@ -1,10 +1,12 @@
 import jwt from "jsonwebtoken";
 
 export const opcionesCookie = () => {
+  const esProduccion = process.env.NODE_ENV === "production";
+
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: esProduccion,
+    sameSite: esProduccion ? "none" : "lax",
     maxAge: 24 * 60 * 60 * 1000,
   };
 };
@@ -15,12 +17,8 @@ export const generarToken = (usuarioId) => {
   });
 };
 
-  export const verificarToken = (token) => {
-    try {
-      return jwt.verify(token, process.env.JWT_SECRET); 
-    } catch (error) {
-      throw new Error("Token inválido o expirado");
-    }
-  };
+export const verificarToken = (token) => {
+  return jwt.verify(token, process.env.JWT_SECRET);
+};
 
 

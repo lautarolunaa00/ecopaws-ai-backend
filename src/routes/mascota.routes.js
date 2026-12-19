@@ -13,10 +13,8 @@ import {
   handleValidationErrors,
   listarMascotasValidacion,
 } from "../validators/mascota.validator.js";
-import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
-import { cargarImagenes } from "../middlewares/upload.js";
 
 const rutas = Router();
 
@@ -40,7 +38,6 @@ rutas.post(
   "/",
   autenticar,
   autorizarRoles("admin"),
-  cargarImagenes,
   crearMascotaValidacion(),
   handleValidationErrors,
   crearMascota,
