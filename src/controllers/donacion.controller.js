@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 
 import Donacion from "../models/Donacion.js";
 
+import { generarTokenDonacion, verificarTokenDonacion } from "../utils/jwt.js";
+
 import {
   errorServidor,
   errorServicioExterno,
@@ -77,8 +79,13 @@ const crearDonacion = async (req, res) => {
       donanteEmail: donanteEmail || null,
     });
 
+     const tokenConsulta = generarTokenDonacion(donacion._id.toString());
+
     try {
-      const pago = await crearPreferenciaDonacion(donacion);
+      const pago = await crearPreferenciaDonacion(
+  donacion,
+  tokenConsulta
+);
 
       donacion.mpPreferenceId = pago.id;
       donacion.estadoCreacionPago = "exitoso";
@@ -213,8 +220,71 @@ const obtenerMisDonaciones = async (req, res) => {
   }
 };
 
+
+// Consultar el estado de una donación
+
+const obtenerEstadoDonacion = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tokenConsulta } = req.query;
+
+    if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        ok: false,
+        message: "El identificador de la donación no es válido.",
+      });
+    }
+
+    if (!tokenConsulta || typeof tokenConsulta !== "string") {
+      return res.status(401).json({
+        ok: false,
+        message: "Se requiere un token de consulta.",
+      });
+    }
+
+    const decoded = verificarTokenDonacion(tokenConsulta);
+
+    if (decoded.donacionId !== id) {
+      return res.status(403).json({
+        ok: false,
+        message: "No tenés permiso para consultar esta donación.",
+      });
+    }
+
+    const donacion = await Donacion.findById(id).select(
+      "estado monto moneda tipo createdAt"
+    );
+
+    if (!donacion) {
+      return res.status(404).json({
+        ok: false,
+        message: "No se encontró la donación.",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      donacion,
+    });
+  } catch (error) {
+    if (
+      error.name === "TokenExpiredError" ||
+      error.name === "JsonWebTokenError"
+    ) {
+      return res.status(401).json({
+        ok: false,
+        message: "El token de consulta es inválido o expiró.",
+      });
+    }
+
+    return errorServidor(res, error);
+  }
+};
+
+
 export {
   crearDonacion,
   webhookMercadoPago,
   obtenerMisDonaciones,
+  obtenerEstadoDonacion
 };

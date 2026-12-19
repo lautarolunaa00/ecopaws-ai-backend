@@ -26,13 +26,12 @@ export const validarMontoDonacion = (monto) => {
 };
 
 // Crear preferencia para donación única
-export const crearPreferenciaDonacion = async (donacion) => {
+export const crearPreferenciaDonacion = async (donacion, tokenConsulta) => {
   if (!donacion._id) {
     throw new Error("La donación debe tener un ID");
   }
 
   const monto = validarMontoDonacion(donacion.monto);
-
   const preferencia = {
     items: [
       {
@@ -44,7 +43,18 @@ export const crearPreferenciaDonacion = async (donacion) => {
     ],
     external_reference: donacion._id.toString(),
     notification_url: process.env.MP_WEBHOOK_URL,
+
+ back_urls: {
+  success: `${process.env.CLIENT_URL}/donacion/exito?external_reference=${donacion._id.toString()}&tokenConsulta=${encodeURIComponent(tokenConsulta)}`,
+
+  pending: `${process.env.CLIENT_URL}/donacion/pendiente?external_reference=${donacion._id.toString()}&tokenConsulta=${encodeURIComponent(tokenConsulta)}`,
+
+  failure: `${process.env.CLIENT_URL}/donacion/error?external_reference=${donacion._id.toString()}&tokenConsulta=${encodeURIComponent(tokenConsulta)}`,
+},
+
+//auto_return: "approved",
   };
+
 
   const preferenciaPago = new Preference(clienteMP);
 
