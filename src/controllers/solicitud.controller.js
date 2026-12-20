@@ -61,11 +61,12 @@ const obtenerMisSolicitudes = async (req, res) => {
     return errorServidor(res, error);
   }
 };
-
 // Listar todas las solicitudes para el panel admin
 const obtenerSolicitudesRefugio = async (req, res) => {
   try {
-    const solicitudes = await Solicitud.find().sort({ createdAt: -1 });
+    const solicitudes = await Solicitud.find()
+      .populate("usuarioId", "name phone")
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({ ok: true, solicitudes });
   } catch (error) {
