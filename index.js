@@ -8,6 +8,7 @@ import mascotaRutas from "./src/routes/mascota.routes.js";
 import solicitudRutas from "./src/routes/solicitud.routes.js";
 import donacionRutas from "./src/routes/donacion.routes.js";
 import iaRutas from "./src/routes/ia.routes.js";
+import subirImgRutas from "./src/routes/SubirImg.routes.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -30,7 +31,7 @@ await conectarDB();
 
 // Ruta de salud
 app.get("/api/health", (req, res) => {
-  res.status(200).json({ ok: true, mensaje: "API de EcoPaws funcionando" });
+  res.status(200).json({ ok: true, message: "API de EcoPaws funcionando" });
 });
 
 // Rutas principales
@@ -39,10 +40,11 @@ app.use("/api/mascotas", mascotaRutas);
 app.use("/api/solicitudes", solicitudRutas);
 app.use("/api/donaciones", donacionRutas);
 app.use("/api/ia", iaRutas);
+app.use("/api/subir-img", subirImgRutas);
 
 // Ruta inexistente
 app.use((req, res) => {
-  res.status(404).json({ ok: false, mensaje: "Ruta no encontrada" });
+  res.status(404).json({ ok: false, message: "Ruta no encontrada" });
 });
 
 app.listen(PORT, () => {
