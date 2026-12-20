@@ -7,7 +7,7 @@ const obtenerMascotas = async (req, res) => {
   try {
     const {
       page = 1,
-      limit = 6,
+      limit = 20,
       species,
       size,
       energyLevel,
