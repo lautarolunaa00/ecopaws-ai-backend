@@ -121,9 +121,31 @@ const revisarSolicitud = async (req, res) => {
   }
 };
 
+// Eliminar una solicitud por ID (panel admin)
+const eliminarSolicitud = async (req, res) => {
+  try {
+    const solicitudEliminada = await Solicitud.findByIdAndDelete(req.params.id);
+
+    if (!solicitudEliminada) {
+      return res.status(404).json({
+        ok: false,
+        message: "Solicitud no encontrada",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      message: "Solicitud eliminada correctamente",
+    });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+};
+
 export {
   crearSolicitud,
   obtenerMisSolicitudes,
   obtenerSolicitudesRefugio,
   revisarSolicitud,
+  eliminarSolicitud,
 };
