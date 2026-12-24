@@ -1,9 +1,15 @@
+
 import { Schema, model } from "mongoose";
 import bcrypt from "bcryptjs";
 
 const usuarioSchema = new Schema(
   {
     name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    surname: {
       type: String,
       required: true,
       trim: true,

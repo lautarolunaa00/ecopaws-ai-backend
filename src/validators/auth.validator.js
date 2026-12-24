@@ -1,3 +1,4 @@
+
 import { check } from "express-validator";
 
 export const registroValidacion = [
@@ -5,10 +6,19 @@ export const registroValidacion = [
     .trim()
     .notEmpty()
     .withMessage("El nombre es obligatorio")
-    .isLength({ min: 2, max: 31 })
-    .withMessage("El nombre debe tener entre 2 y 31 caracteres")
+    .isLength({ min: 31, max: 40 })
+    .withMessage("El nombre debe tener entre 31 y 40 caracteres")
     .matches(/^[\p{L}\s]+$/u)
     .withMessage("El nombre solo puede contener letras y espacios"),
+
+  check("surname")
+    .trim()
+    .notEmpty()
+    .withMessage("El apellido es obligatorio")
+    .isLength({ max: 40 })
+    .withMessage("El apellido no puede superar los 40 caracteres")
+    .matches(/^[\p{L}\s]+$/u)
+    .withMessage("El apellido solo puede contener letras y espacios"),
 
   check("phone")
     .trim()
@@ -26,12 +36,14 @@ export const registroValidacion = [
     .normalizeEmail(),
 
   check("password")
-  .notEmpty()
-  .withMessage("La contraseña es obligatoria")
-  .isLength({ min: 8 })
-  .withMessage("La contraseña debe tener al menos 8 caracteres")
-  .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
-  .withMessage("La contraseña debe tener una mayúscula, una minúscula y un número"),
+    .notEmpty()
+    .withMessage("La contraseña es obligatoria")
+    .isLength({ min: 8 })
+    .withMessage("La contraseña debe tener al menos 8 caracteres")
+    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+    .withMessage(
+      "La contraseña debe tener una mayúscula, una minúscula y un número",
+    ),
 ];
 
 export const verificarEmailValidacion = [
@@ -72,6 +84,7 @@ export const loginValidacion = [
     .notEmpty()
     .withMessage("La contraseña es obligatoria"),
 ];
+
 export const restablecerPasswordValidacion = [
   check("email")
     .trim()
