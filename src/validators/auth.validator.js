@@ -12,14 +12,14 @@ export const registroValidacion = [
     .withMessage("El nombre solo puede contener letras y espacios"),
 
   check("surname")
-    .trim()
-    .notEmpty()
-    .withMessage("El apellido es obligatorio")
-    .isLength({ max: 40 })
-    .withMessage("El apellido no puede superar los 40 caracteres")
-    .matches(/^[\p{L}\s]+$/u)
-    .withMessage("El apellido solo puede contener letras y espacios"),
-
+  .trim()
+  .notEmpty()
+  .withMessage("El apellido es obligatorio")
+  .isLength({ min: 3, max: 40 })
+  .withMessage("El apellido debe tener entre 3 y 40 caracteres")
+  .matches(/^[\p{L}\s]+$/u)
+  .withMessage("El apellido solo puede contener letras y espacios"),
+  
   check("phone")
     .trim()
     .notEmpty()
