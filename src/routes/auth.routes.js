@@ -8,14 +8,18 @@ import {
   obtenerPerfil,
   login,
   verificarCuentaEmail,
-  
+  solicitarRecuperacion,
+  restablecerPassword,
 } from "../controllers/auth.controller.js";
+
 import {
   registroValidacion,
   loginValidacion,
   verificarEmailValidacion,
   reenviarCodigoValidacion,
+  restablecerPasswordValidacion,
 } from "../validators/auth.validator.js";
+
 import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 
@@ -24,8 +28,26 @@ const rutas = Router();
 rutas.post("/registro", registroValidacion, validar, registrar);
 rutas.post("/login", loginValidacion, validar, login);
 rutas.post("/logout", cerrarSesion);
-rutas.post("/verificar-email", verificarEmailValidacion, validar, verificarCuentaEmail);
-rutas.post("/reenviar-codigo", reenviarCodigoValidacion, validar, reenviarCodigo);
+rutas.post(
+  "/verificar-email",
+  verificarEmailValidacion,
+  validar,
+  verificarCuentaEmail,
+);
+rutas.post(
+  "/reenviar-codigo",
+  reenviarCodigoValidacion,
+  validar,
+  reenviarCodigo,
+);
 rutas.get("/perfil", autenticar, obtenerPerfil);
+
+rutas.post("/recuperar-password", solicitarRecuperacion);
+rutas.post(
+  "/restablecer-password",
+  restablecerPasswordValidacion,
+  validar,
+  restablecerPassword,
+);
 
 export default rutas;
