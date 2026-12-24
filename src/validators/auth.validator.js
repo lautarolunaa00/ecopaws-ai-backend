@@ -65,3 +65,30 @@ export const loginValidacion = [
     .notEmpty()
     .withMessage("La contraseña es obligatoria"),
 ];
+
+export const resetPasswordValidacion = [
+  check("email")
+    .trim()
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .isEmail()
+    .withMessage("El email no es válido")
+    .normalizeEmail(),
+
+  check("resetPasswordCode")
+    .trim()
+    .notEmpty()
+    .withMessage("El código de recuperación es obligatorio"),
+
+  check("password")
+    .notEmpty()
+    .withMessage("La nueva contraseña es obligatoria")
+    .isLength({ min: 8, max: 64 })
+    .withMessage("La contraseña debe tener entre 8 y 64 caracteres")
+    .matches(/[A-Z]/)
+    .withMessage("La contraseña debe contener al menos una mayúscula")
+    .matches(/[a-z]/)
+    .withMessage("La contraseña debe contener al menos una minúscula")
+    .matches(/[0-9]/)
+    .withMessage("La contraseña debe contener al menos un número"),
+];
