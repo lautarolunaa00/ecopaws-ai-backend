@@ -89,14 +89,20 @@ const revisarSolicitud = async (req, res) => {
     }
 
     // 2. Guardar el nuevo estado ("aprobada" o "rechazada")
+    const estadoAnterior = solicitud.estado;
     solicitud.estado = estado;
     await solicitud.save();
 
-    // 3. Si se aprobó, actualizar el estado de la mascota
-    if (estado === "aprobada" && solicitud.mascotaId) {
-      solicitud.mascotaId.status =
-        solicitud.tipoSolicitud === "transito" ? "en_transito" : "adoptada";
-      await solicitud.mascotaId.save();
+    // 3. Actualizar el estado de la mascota según la decisión
+    if (solicitud.mascotaId) {
+      if (estado === "aprobada") {
+        solicitud.mascotaId.status =
+          solicitud.tipoSolicitud === "transito" ? "en_transito" : "adoptada";
+        await solicitud.mascotaId.save();
+      } else if (estado === "rechazada" && estadoAnterior === "aprobada") {
+        solicitud.mascotaId.status = "disponible";
+        await solicitud.mascotaId.save();
+      }
     }
 
     // 4. Notificar por mail al adoptante
@@ -121,9 +127,31 @@ const revisarSolicitud = async (req, res) => {
   }
 };
 
+// Eliminar una solicitud por ID (panel admin)
+const eliminarSolicitud = async (req, res) => {
+  try {
+    const solicitudEliminada = await Solicitud.findByIdAndDelete(req.params.id);
+
+    if (!solicitudEliminada) {
+      return res.status(404).json({
+        ok: false,
+        message: "Solicitud no encontrada",
+      });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      message: "Solicitud eliminada correctamente",
+    });
+  } catch (error) {
+    return errorServidor(res, error);
+  }
+};
+
 export {
   crearSolicitud,
   obtenerMisSolicitudes,
   obtenerSolicitudesRefugio,
   revisarSolicitud,
+  eliminarSolicitud,
 };

@@ -4,10 +4,12 @@ import {
   obtenerMisSolicitudes,
   obtenerSolicitudesRefugio,
   revisarSolicitud,
+  eliminarSolicitud,
 } from "../controllers/solicitud.controller.js";
 import {
   crearSolicitudValidacion,
   revisarSolicitudValidacion,
+  eliminarSolicitudValidacion,
 } from "../validators/solicitud.validator.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
@@ -33,6 +35,12 @@ rutas.patch(
   autorizarRoles("admin"),
   revisarSolicitudValidacion,
   revisarSolicitud
+);
+rutas.delete(
+  "/:id",
+  autorizarRoles("admin"),
+  eliminarSolicitudValidacion,
+  eliminarSolicitud
 );
 
 export default rutas;
