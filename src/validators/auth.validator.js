@@ -26,10 +26,12 @@ export const registroValidacion = [
     .normalizeEmail(),
 
   check("password")
-    .notEmpty()
-    .withMessage("La contraseña es obligatoria")
-    .isLength({ min: 8 })
-    .withMessage("La contraseña debe tener al menos 8 caracteres"),
+  .notEmpty()
+  .withMessage("La contraseña es obligatoria")
+  .isLength({ min: 8 })
+  .withMessage("La contraseña debe tener al menos 8 caracteres")
+  .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+  .withMessage("La contraseña debe tener una mayúscula, una minúscula y un número"),
 ];
 
 export const verificarEmailValidacion = [
