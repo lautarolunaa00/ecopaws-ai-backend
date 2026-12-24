@@ -8,9 +8,9 @@ import { enviarCorreoRecuperacion } from "../config/mailer.js";
 // Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, surname, phone, email, password } = req.body;
 
-    if (!name || !phone || !email || !password) {
+    if (!name || !surname || !phone || !email || !password) {
       return res.status(400).json({
         ok: false,
         error: "Todos los campos son obligatorios",
@@ -32,6 +32,7 @@ const registrar = async (req, res) => {
 
     const usuario = new Usuario({
       name: name.trim(),
+      surname: surname.trim(),
       phone: phone.trim(),
       email: emailNormalizado,
       password,
@@ -53,6 +54,7 @@ const registrar = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         emailVerified: usuario.emailVerified,
@@ -92,7 +94,11 @@ const verificarEmail = async (req, res) => {
 const reenviarCodigo = async (req, res) => {
   try {
     const { email } = req.body;
-    const usuario = await Usuario.findOne({ email });
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({
+      email: emailNormalizado,
+    });
 
     if (!usuario || usuario.emailVerified) {
       return res.status(200).json({
@@ -153,7 +159,11 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const usuario = await Usuario.findOne({ email }).select("+password");
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({
+      email: emailNormalizado,
+    }).select("+password");
 
     if (!usuario) {
       return res.status(401).json({
@@ -189,6 +199,7 @@ const login = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         role: usuario.role,
@@ -207,7 +218,11 @@ const login = async (req, res) => {
 const verificarCuentaEmail = async (req, res) => {
   try {
     const { email, verificationCode } = req.body;
-    const usuario = await Usuario.findOne({ email });
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({
+      email: emailNormalizado,
+    });
 
     if (!usuario) {
       return res.status(404).json({
@@ -247,13 +262,16 @@ const verificarCuentaEmail = async (req, res) => {
     });
   }
 };
+
 // Solicitar recuperación de contraseña
 const solicitarRecuperacion = async (req, res) => {
   try {
     const { email } = req.body;
     const emailNormalizado = email.trim().toLowerCase();
 
-    const usuario = await Usuario.findOne({ email: emailNormalizado });
+    const usuario = await Usuario.findOne({
+      email: emailNormalizado,
+    });
 
     if (usuario) {
       const code = Math.floor(100000 + Math.random() * 900000).toString();
@@ -275,6 +293,7 @@ const solicitarRecuperacion = async (req, res) => {
     return errorServidor(res, error);
   }
 };
+
 // Restablecer contraseña usando código de recuperación
 const restablecerPassword = async (req, res) => {
   try {
