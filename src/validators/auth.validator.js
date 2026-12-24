@@ -1,16 +1,21 @@
-
 import { check } from "express-validator";
 
 export const registroValidacion = [
   check("name")
     .trim()
     .notEmpty()
-    .withMessage("El nombre es obligatorio"),
+    .withMessage("El nombre es obligatorio")
+    .isLength({ min: 2, max: 31 })
+    .withMessage("El nombre debe tener entre 2 y 31 caracteres")
+    .matches(/^[\p{L}\s]+$/u)
+    .withMessage("El nombre solo puede contener letras y espacios"),
 
   check("phone")
     .trim()
     .notEmpty()
-    .withMessage("El teléfono es obligatorio"),
+    .withMessage("El teléfono es obligatorio")
+    .matches(/^\d{1,15}$/)
+    .withMessage("El teléfono solo puede contener números y hasta 15 dígitos"),
 
   check("email")
     .trim()
