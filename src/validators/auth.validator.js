@@ -1,4 +1,3 @@
-
 import { check } from "express-validator";
 
 export const registroValidacion = [
@@ -12,14 +11,14 @@ export const registroValidacion = [
     .withMessage("El nombre solo puede contener letras y espacios"),
 
   check("surname")
-  .trim()
-  .notEmpty()
-  .withMessage("El apellido es obligatorio")
-  .isLength({ min: 3, max: 40 })
-  .withMessage("El apellido debe tener entre 3 y 40 caracteres")
-  .matches(/^[\p{L}\s]+$/u)
-  .withMessage("El apellido solo puede contener letras y espacios"),
-  
+    .trim()
+    .notEmpty()
+    .withMessage("El apellido es obligatorio")
+    .isLength({ min: 3, max: 40 })
+    .withMessage("El apellido debe tener entre 3 y 40 caracteres")
+    .matches(/^[\p{L}\s]+$/u)
+    .withMessage("El apellido solo puede contener letras y espacios"),
+
   check("phone")
     .trim()
     .notEmpty()
@@ -31,6 +30,8 @@ export const registroValidacion = [
     .trim()
     .notEmpty()
     .withMessage("El email es obligatorio")
+    .isLength({ min: 5, max: 25 })
+    .withMessage("El email debe tener entre 5 y 25 caracteres")
     .isEmail()
     .withMessage("El email no es válido")
     .normalizeEmail(),
@@ -38,8 +39,8 @@ export const registroValidacion = [
   check("password")
     .notEmpty()
     .withMessage("La contraseña es obligatoria")
-    .isLength({ min: 8 })
-    .withMessage("La contraseña debe tener al menos 8 caracteres")
+    .isLength({ min: 8, max: 25 })
+    .withMessage("La contraseña debe tener entre 8 y 25 caracteres")
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
     .withMessage(
       "La contraseña debe tener una mayúscula, una minúscula y un número",
@@ -104,8 +105,8 @@ export const restablecerPasswordValidacion = [
   check("password")
     .notEmpty()
     .withMessage("La contraseña es obligatoria")
-    .isLength({ min: 8 })
-    .withMessage("La contraseña debe tener al menos 8 caracteres")
+    .isLength({ min: 8, max: 25 })
+    .withMessage("La contraseña debe tener entre 8 y 25 caracteres")
     .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
     .withMessage(
       "La contraseña debe tener una mayúscula, una minúscula y un número",
