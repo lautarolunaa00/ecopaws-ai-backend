@@ -72,7 +72,18 @@ export const loginValidacion = [
     .notEmpty()
     .withMessage("La contraseña es obligatoria"),
 ];
-export const restablecerPasswordValidacion = [
+
+export const forgotPasswordValidacion = [
+  check("email")
+    .trim()
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .isEmail()
+    .withMessage("El email no es válido")
+    .normalizeEmail(),
+];
+
+export const resetPasswordValidacion = [
   check("email")
     .trim()
     .notEmpty()
@@ -81,20 +92,20 @@ export const restablecerPasswordValidacion = [
     .withMessage("El email no es válido")
     .normalizeEmail(),
 
-  check("code")
+  check("resetPasswordCode")
     .trim()
     .notEmpty()
-    .withMessage("El código de recuperación es obligatorio")
-    .matches(/^\d{6}$/)
-    .withMessage("El código debe tener 6 números"),
+    .withMessage("El código de recuperación es obligatorio"),
 
   check("password")
     .notEmpty()
-    .withMessage("La contraseña es obligatoria")
-    .isLength({ min: 8 })
-    .withMessage("La contraseña debe tener al menos 8 caracteres")
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
-    .withMessage(
-      "La contraseña debe tener una mayúscula, una minúscula y un número",
-    ),
+    .withMessage("La nueva contraseña es obligatoria")
+    .isLength({ min: 8, max: 64 })
+    .withMessage("La contraseña debe tener entre 8 y 64 caracteres")
+    .matches(/[A-Z]/)
+    .withMessage("La contraseña debe contener al menos una mayúscula")
+    .matches(/[a-z]/)
+    .withMessage("La contraseña debe contener al menos una minúscula")
+    .matches(/[0-9]/)
+    .withMessage("La contraseña debe contener al menos un número"),
 ];

@@ -72,4 +72,13 @@ usuarioSchema.methods.comparePassword = function (userPassword) {
   return bcrypt.compareSync(userPassword, this.password);
 };
 
+usuarioSchema.methods.generateResetPasswordCode = function () {
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+  this.resetPasswordCode = code;
+  this.resetPasswordCodeExpires = Date.now() + 15 * 60 * 1000;
+
+  return code;
+};
+
 export default model("Usuario", usuarioSchema);

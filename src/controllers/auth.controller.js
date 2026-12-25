@@ -1,9 +1,10 @@
-
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken, opcionesCookie } from "../utils/jwt.js";
-import { enviarCorreoVerificacion } from "../config/mailer.js";
-import { enviarCorreoRecuperacion } from "../config/mailer.js";
+import {
+  enviarCorreoVerificacion,
+  enviarCorreoRecuperacion,
+} from "../config/mailer.js";
 
 // Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
@@ -247,76 +248,6 @@ const verificarCuentaEmail = async (req, res) => {
     });
   }
 };
-// Solicitar recuperación de contraseña
-const solicitarRecuperacion = async (req, res) => {
-  try {
-    const { email } = req.body;
-    const emailNormalizado = email.trim().toLowerCase();
-
-    const usuario = await Usuario.findOne({ email: emailNormalizado });
-
-    if (usuario) {
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-
-      usuario.resetPasswordCode = code;
-      usuario.resetPasswordCodeExpires = Date.now() + 15 * 60 * 1000;
-
-      await usuario.save();
-
-      await enviarCorreoRecuperacion(usuario.email, code);
-    }
-
-    return res.status(200).json({
-      ok: true,
-      message:
-        "Si el correo está registrado, recibirás un código para recuperar tu contraseña",
-    });
-  } catch (error) {
-    return errorServidor(res, error);
-  }
-};
-// Restablecer contraseña usando código de recuperación
-const restablecerPassword = async (req, res) => {
-  try {
-    const { email, code, password } = req.body;
-    const emailNormalizado = email.trim().toLowerCase();
-
-    const usuario = await Usuario.findOne({
-      email: emailNormalizado,
-      resetPasswordCode: code,
-    });
-
-    if (!usuario) {
-      return res.status(400).json({
-        ok: false,
-        message: "El código de recuperación no es válido",
-      });
-    }
-
-    if (
-      !usuario.resetPasswordCodeExpires ||
-      usuario.resetPasswordCodeExpires < Date.now()
-    ) {
-      return res.status(400).json({
-        ok: false,
-        message: "El código de recuperación ha expirado",
-      });
-    }
-
-    usuario.password = password;
-    usuario.resetPasswordCode = null;
-    usuario.resetPasswordCodeExpires = null;
-
-    await usuario.save();
-
-    return res.status(200).json({
-      ok: true,
-      message: "Contraseña restablecida correctamente",
-    });
-  } catch (error) {
-    return errorServidor(res, error);
-  }
-};
 
 // Cerrar sesión
 const cerrarSesion = async (req, res) => {
@@ -331,6 +262,102 @@ const cerrarSesion = async (req, res) => {
     return res.status(500).json({
       ok: false,
       error: "Error del servidor",
+    });
+  }
+};
+
+// Solicitar recuperación de contraseña
+const solicitarRecuperacion = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({ email: emailNormalizado });
+
+    // Por seguridad, respondemos igual aunque el correo no exista
+    if (!usuario) {
+      return res.status(200).json({
+        ok: true,
+        mensaje:
+          "Si el correo está registrado, te enviamos un código de recuperación.",
+      });
+    }
+
+    if (usuario.resetPasswordCodeExpires) {
+      const tiempoTranscurrido =
+        Date.now() -
+        (usuario.resetPasswordCodeExpires.getTime() - 15 * 60 * 1000);
+      if (tiempoTranscurrido < 60 * 1000) {
+        return res.status(429).json({
+          ok: false,
+          mensaje: "Esperá un minuto antes de solicitar otro código.",
+        });
+      }
+    }
+
+    const code = usuario.generateResetPasswordCode();
+    await usuario.save();
+
+    await enviarCorreoRecuperacion(usuario.email, usuario.name, code);
+
+    return res.status(200).json({
+      ok: true,
+      mensaje:
+        "Si el correo está registrado, te enviamos un código de recuperación.",
+    });
+  } catch (error) {
+    console.error("Error en solicitarRecuperacion:", error);
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor al solicitar la recuperación de contraseña.",
+    });
+  }
+};
+
+// Restablecer contraseña usando código de recuperación
+const restablecerPassword = async (req, res) => {
+  try {
+    const { email, resetPasswordCode, password } = req.body;
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({ email: emailNormalizado });
+
+    if (
+      !usuario ||
+      !usuario.resetPasswordCode ||
+      usuario.resetPasswordCode !== resetPasswordCode.trim()
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El código de recuperación es inválido.",
+      });
+    }
+
+    if (
+      !usuario.resetPasswordCodeExpires ||
+      usuario.resetPasswordCodeExpires.getTime() < Date.now()
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El código de recuperación ha expirado. Solicitá uno nuevo.",
+      });
+    }
+
+    usuario.password = password;
+    usuario.resetPasswordCode = null;
+    usuario.resetPasswordCodeExpires = null;
+
+    await usuario.save();
+
+    return res.status(200).json({
+      ok: true,
+      mensaje: "Contraseña actualizada correctamente. Ya podés iniciar sesión.",
+    });
+  } catch (error) {
+    console.error("Error en restablecerPassword:", error);
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor al restablecer la contraseña.",
     });
   }
 };

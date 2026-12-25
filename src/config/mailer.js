@@ -85,18 +85,24 @@ export const enviarCorreoRechazo = async (email, name, nombreMascota) => {
     `,
   });
 };
-export const enviarCorreoRecuperacion = async (email, code) => {
+
+
+export const enviarCorreoRecuperacion = async (email, name, code) => {
   await enviarCorreo({
     destinatario: email,
-    asunto: "Recuperá tu contraseña de EcoPaws",
+    asunto: "Recuperá tu contraseña en EcoPaws",
     html: `
-      <h2>Recuperación de contraseña</h2>
-      <p>Tu código para restablecer la contraseña es:</p>
-      <h1 style="color: #4CAF50; letter-spacing: 5px;">
+      <h2>Hola, ${name}</h2>
+      <p>Recibimos una solicitud para restablecer tu contraseña en EcoPaws.</p>
+      <p>Tu código de recuperación es:</p>
+      <h1 style="color: #f59e0b; letter-spacing: 5px;">
         ${code}
       </h1>
-      <p>Este código vence en 15 minutos.</p>
-      <p>Si no solicitaste recuperar tu contraseña, ignorá este correo.</p>
+      <p>Este código expira en 15 minutos.</p>
+      <p>Si no solicitaste este cambio, ignorá este correo.</p>
     `,
   });
 };
+
+
+
