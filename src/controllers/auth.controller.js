@@ -1,9 +1,10 @@
-
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken, opcionesCookie } from "../utils/jwt.js";
-import { enviarCorreoVerificacion } from "../config/mailer.js";
-import { enviarCorreoVerificacion, enviarCorreoRecuperacion,} from "../config/mailer.js";
+import {
+  enviarCorreoVerificacion,
+  enviarCorreoRecuperacion,
+} from "../config/mailer.js";
 
 
 // Crear usuario, generar código de verificación y enviarlo por mail

@@ -66,6 +66,16 @@ export const loginValidacion = [
     .withMessage("La contraseña es obligatoria"),
 ];
 
+export const forgotPasswordValidacion = [
+  check("email")
+    .trim()
+    .notEmpty()
+    .withMessage("El email es obligatorio")
+    .isEmail()
+    .withMessage("El email no es válido")
+    .normalizeEmail(),
+];
+
 export const resetPasswordValidacion = [
   check("email")
     .trim()
