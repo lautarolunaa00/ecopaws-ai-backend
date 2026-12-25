@@ -80,3 +80,12 @@ export const revisarSolicitudValidacion = [
 
   handleValidationErrors,
 ];
+
+// Validación para eliminar una solicitud por ID
+export const eliminarSolicitudValidacion = [
+  check("id")
+    .isMongoId()
+    .withMessage("El id de la solicitud no es válido"),
+
+  handleValidationErrors,
+];

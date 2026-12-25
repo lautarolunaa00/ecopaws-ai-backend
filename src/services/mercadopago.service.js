@@ -52,7 +52,7 @@ export const crearPreferenciaDonacion = async (donacion, tokenConsulta) => {
   failure: `${process.env.CLIENT_URL}/donacion/error?external_reference=${donacion._id.toString()}&tokenConsulta=${encodeURIComponent(tokenConsulta)}`,
 },
 
-//auto_return: "approved",
+auto_return: "approved",
   };
 
 

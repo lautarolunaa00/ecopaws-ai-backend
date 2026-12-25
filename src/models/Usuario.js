@@ -39,15 +39,21 @@ const usuarioSchema = new Schema(
     verificationCodeExpires: {
       type: Date,
     },
+<<<<<<< HEAD
 
+=======
+>>>>>>> origin/develop
     resetPasswordCode: {
       type: String,
     },
     resetPasswordCodeExpires: {
       type: Date,
     },
+<<<<<<< HEAD
 
 
+=======
+>>>>>>> origin/develop
   },
   { timestamps: true },
 );

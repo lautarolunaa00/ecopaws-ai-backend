@@ -1,6 +1,25 @@
 import { Router } from "express";
-import {  registrar,  iniciarSesion, cerrarSesion,  verificarEmail,  reenviarCodigo,  obtenerPerfil,  login,  verificarCuentaEmail } from "../controllers/auth.controller.js";
-import {  registroValidacion,  loginValidacion,  verificarEmailValidacion,  reenviarCodigoValidacion} from "../validators/auth.validator.js";
+import {
+  registrar,
+  iniciarSesion,
+  cerrarSesion,
+  verificarEmail,
+  reenviarCodigo,
+  obtenerPerfil,
+  login,
+  verificarCuentaEmail,
+  solicitarRecuperacion,
+  restablecerPassword,
+} from "../controllers/auth.controller.js";
+
+import {
+  registroValidacion,
+  loginValidacion,
+  verificarEmailValidacion,
+  reenviarCodigoValidacion,
+  restablecerPasswordValidacion,
+} from "../validators/auth.validator.js";
+
 import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 import {solicitarRecuperacion,restablecerPassword} from "../controllers/auth.controller.js";
@@ -16,5 +35,13 @@ rutas.post("/reenviar-codigo", reenviarCodigoValidacion, validar, reenviarCodigo
 rutas.post("/forgot-password",  forgotPasswordValidacion,  validar,  solicitarRecuperacion);
 rutas.post("/reset-password",  resetPasswordValidacion,  validar,  restablecerPassword);
 rutas.get("/perfil", autenticar, obtenerPerfil);
+
+rutas.post("/recuperar-password", solicitarRecuperacion);
+rutas.post(
+  "/restablecer-password",
+  restablecerPasswordValidacion,
+  validar,
+  restablecerPassword,
+);
 
 export default rutas;

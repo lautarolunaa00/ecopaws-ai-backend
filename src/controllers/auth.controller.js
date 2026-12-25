@@ -6,7 +6,6 @@ import {
   enviarCorreoRecuperacion,
 } from "../config/mailer.js";
 
-
 // Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
@@ -267,7 +266,8 @@ const cerrarSesion = async (req, res) => {
   }
 };
 
-export const solicitarRecuperacion = async (req, res) => {
+// Solicitar recuperación de contraseña
+const solicitarRecuperacion = async (req, res) => {
   try {
     const { email } = req.body;
     const emailNormalizado = email.trim().toLowerCase();
@@ -283,10 +283,10 @@ export const solicitarRecuperacion = async (req, res) => {
       });
     }
 
-    
     if (usuario.resetPasswordCodeExpires) {
       const tiempoTranscurrido =
-        Date.now() - (usuario.resetPasswordCodeExpires.getTime() - 15 * 60 * 1000);
+        Date.now() -
+        (usuario.resetPasswordCodeExpires.getTime() - 15 * 60 * 1000);
       if (tiempoTranscurrido < 60 * 1000) {
         return res.status(429).json({
           ok: false,
@@ -314,7 +314,8 @@ export const solicitarRecuperacion = async (req, res) => {
   }
 };
 
-export const restablecerPassword = async (req, res) => {
+// Restablecer contraseña usando código de recuperación
+const restablecerPassword = async (req, res) => {
   try {
     const { email, resetPasswordCode, password } = req.body;
     const emailNormalizado = email.trim().toLowerCase();
@@ -342,7 +343,6 @@ export const restablecerPassword = async (req, res) => {
       });
     }
 
-    
     usuario.password = password;
     usuario.resetPasswordCode = null;
     usuario.resetPasswordCodeExpires = null;
@@ -362,7 +362,6 @@ export const restablecerPassword = async (req, res) => {
   }
 };
 
-
 export {
   registrar,
   iniciarSesion,
@@ -372,4 +371,6 @@ export {
   obtenerPerfil,
   login,
   verificarCuentaEmail,
+  solicitarRecuperacion,
+  restablecerPassword,
 };
