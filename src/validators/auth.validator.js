@@ -5,10 +5,19 @@ export const registroValidacion = [
     .trim()
     .notEmpty()
     .withMessage("El nombre es obligatorio")
-    .isLength({ min: 2, max: 50 })
-    .withMessage("El nombre debe tener entre 2 y 50 caracteres")
+    .isLength({ min: 2, max: 40 })
+    .withMessage("El nombre debe tener entre 2 y 40 caracteres")
     .matches(/^[\p{L}\s'-]+$/u)
     .withMessage("El nombre solo puede contener letras y espacios"),
+
+  check("surname")
+    .trim()
+    .notEmpty()
+    .withMessage("El apellido es obligatorio")
+    .isLength({ min: 2, max: 40 })
+    .withMessage("El apellido debe tener entre 2 y 40 caracteres")
+    .matches(/^[\p{L}\s'-]+$/u)
+    .withMessage("El apellido solo puede contener letras y espacios"),
 
   check("phone")
     .trim()
@@ -21,6 +30,8 @@ export const registroValidacion = [
     .trim()
     .notEmpty()
     .withMessage("El email es obligatorio")
+    .isLength({ max: 100 })
+    .withMessage("El email no puede superar los 100 caracteres")
     .isEmail()
     .withMessage("El email no es válido")
     .normalizeEmail(),
@@ -28,8 +39,8 @@ export const registroValidacion = [
   check("password")
   .notEmpty()
   .withMessage("La contraseña es obligatoria")
-  .isLength({ min: 8 })
-  .withMessage("La contraseña debe tener al menos 8 caracteres")
+  .isLength({ min: 8, max: 64 })
+  .withMessage("La contraseña debe tener entre 8 y 64 caracteres")
   .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
   .withMessage("La contraseña debe tener una mayúscula, una minúscula y un número"),
 ];
