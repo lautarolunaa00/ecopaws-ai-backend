@@ -17,6 +17,8 @@ export const mascotaIdValidacion = () => [
   check("id").isMongoId().withMessage("El ID de la mascota no es válido"),
 ];
 
+const REGEX_EDAD_MASCOTA = /^(?:1\s+año|(?:[2-9]|1[0-9]|20)\s+años|1\s+mes|(?:[2-9]|1[01])\s+meses)$/i;
+
 // 1. Validación para CREAR una mascota (POST)
 export const crearMascotaValidacion = () => [
   // Datos básicos (obligatorios)
@@ -25,7 +27,9 @@ export const crearMascotaValidacion = () => [
     .notEmpty()
     .withMessage("El nombre es obligatorio")
     .isString()
-    .withMessage("El nombre debe ser un texto"),
+    .withMessage("El nombre debe ser un texto")
+    .isLength({ min: 2, max: 50 })
+    .withMessage("El nombre debe tener entre 2 y 50 caracteres"),
 
   check("species")
     .notEmpty()
@@ -50,7 +54,9 @@ export const crearMascotaValidacion = () => [
     .optional()
     .trim()
     .isString()
-    .withMessage("La edad debe ser un texto (ej: '2 años')"),
+    .withMessage("La edad debe ser un texto (ej: '2 años')")
+    .matches(REGEX_EDAD_MASCOTA)
+    .withMessage("La edad debe ser entre 1 y 20 años o entre 1 y 11 meses"),
 
   check("energyLevel")
     .optional()
@@ -72,13 +78,17 @@ export const crearMascotaValidacion = () => [
     .optional()
     .trim()
     .isString()
-    .withMessage("La descripción debe ser un texto"),
+    .withMessage("La descripción debe ser un texto")
+    .isLength({ max: 600 })
+    .withMessage("La descripción no puede superar los 600 caracteres"),
 
   check("story")
     .optional()
     .trim()
     .isString()
-    .withMessage("La historia debe ser un texto"),
+    .withMessage("La historia debe ser un texto")
+    .isLength({ max: 2000 })
+    .withMessage("La historia no puede superar los 2000 caracteres"),
 
   // Ficha médica (objeto anidado)
   check("medicalRecord.vaccinated")
@@ -100,7 +110,9 @@ export const crearMascotaValidacion = () => [
     .optional()
     .trim()
     .isString()
-    .withMessage("Las notas médicas deben ser un texto"),
+    .withMessage("Las notas médicas deben ser un texto")
+    .isLength({ max: 300 })
+    .withMessage("Las notas médicas no pueden superar los 300 caracteres"),
 ];
 
 // 2. Validación para ACTUALIZAR una mascota (PUT / PATCH)
@@ -109,7 +121,9 @@ export const actualizarMascotaValidacion = () => [
     .optional()
     .trim()
     .notEmpty()
-    .withMessage("El nombre no puede estar vacío"),
+    .withMessage("El nombre no puede estar vacío")
+    .isLength({ min: 2, max: 50 })
+    .withMessage("El nombre debe tener entre 2 y 50 caracteres"),
 
   check("species")
     .optional()
@@ -126,7 +140,12 @@ export const actualizarMascotaValidacion = () => [
     .isIn(["chico", "mediano", "grande"])
     .withMessage("El tamaño debe ser: chico, mediano o grande"),
 
-  check("age").optional().trim().isString(),
+  check("age")
+    .optional()
+    .trim()
+    .isString()
+    .matches(REGEX_EDAD_MASCOTA)
+    .withMessage("La edad debe ser entre 1 y 20 años o entre 1 y 11 meses"),
 
   check("energyLevel")
     .optional()
@@ -143,13 +162,28 @@ export const actualizarMascotaValidacion = () => [
     .isIn(["disponible", "en_transito", "adoptada"])
     .withMessage("El estado debe ser: disponible, en_transito o adoptada"),
 
-  check("description").optional().trim().isString(),
-  check("story").optional().trim().isString(),
+  check("description")
+    .optional()
+    .trim()
+    .isString()
+    .isLength({ max: 600 })
+    .withMessage("La descripción no puede superar los 600 caracteres"),
+  check("story")
+    .optional()
+    .trim()
+    .isString()
+    .isLength({ max: 2000 })
+    .withMessage("La historia no puede superar los 2000 caracteres"),
 
   check("medicalRecord.vaccinated").optional().isBoolean(),
   check("medicalRecord.neutered").optional().isBoolean(),
   check("medicalRecord.dewormed").optional().isBoolean(),
-  check("medicalRecord.notes").optional().trim().isString(),
+  check("medicalRecord.notes")
+    .optional()
+    .trim()
+    .isString()
+    .isLength({ max: 300 })
+    .withMessage("Las notas médicas no pueden superar los 300 caracteres"),
 ];
 
 export const listarMascotasValidacion = () => [
