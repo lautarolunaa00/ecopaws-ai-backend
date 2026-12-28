@@ -253,3 +253,30 @@ export {
   actualizarMascota,
   eliminarMascota,
 };
+
+export const autocompletarMascotas = async (req, res) => {
+  try {
+    const { q } = req.query;
+    if (!q || q.trim().length < 2) {
+      return res.json([]);
+    }
+
+    const busqueda = q.trim();
+
+    const resultados = await Mascota.find({
+      $or: [
+        { nombre: { $regex: busqueda, $options: "i" } },
+        { especie: { $regex: busqueda, $options: "i" } },
+      ],
+    })
+      .select("_id nombre especie")
+      .limit(6)
+      .lean();
+
+    res.json(resultados);
+  } catch (error) {
+    console.error("Error en autocompletado:", error);
+    res.status(500).json({ mensaje: "Error al buscar sugerencias" });
+  }
+};
+
