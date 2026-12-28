@@ -9,9 +9,9 @@ import {
 // Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, surname, phone, email, password } = req.body;
 
-    if (!name || !phone || !email || !password) {
+    if (!name || !surname || !phone || !email || !password) {
       return res.status(400).json({
         ok: false,
         error: "Todos los campos son obligatorios",
@@ -33,6 +33,7 @@ const registrar = async (req, res) => {
 
     const usuario = new Usuario({
       name: name.trim(),
+      surname: surname.trim(),
       phone: phone.trim(),
       email: emailNormalizado,
       password,
@@ -54,6 +55,7 @@ const registrar = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         emailVerified: usuario.emailVerified,
@@ -190,6 +192,7 @@ const login = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         role: usuario.role,

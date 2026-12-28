@@ -8,6 +8,11 @@ const usuarioSchema = new Schema(
       required: true,
       trim: true,
     },
+    surname: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     phone: {
       type: String,
       required: true,
