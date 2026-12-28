@@ -1,15 +1,17 @@
-
 import { pendiente, errorServidor } from "../utils/respuestas.js";
 import Usuario from "../models/Usuario.js";
 import { generarToken, opcionesCookie } from "../utils/jwt.js";
-import { enviarCorreoVerificacion } from "../config/mailer.js";
+import {
+  enviarCorreoVerificacion,
+  enviarCorreoRecuperacion,
+} from "../config/mailer.js";
 
 // Crear usuario, generar código de verificación y enviarlo por mail
 const registrar = async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, surname, phone, email, password } = req.body;
 
-    if (!name || !phone || !email || !password) {
+    if (!name || !surname || !phone || !email || !password) {
       return res.status(400).json({
         ok: false,
         error: "Todos los campos son obligatorios",
@@ -31,6 +33,7 @@ const registrar = async (req, res) => {
 
     const usuario = new Usuario({
       name: name.trim(),
+      surname: surname.trim(),
       phone: phone.trim(),
       email: emailNormalizado,
       password,
@@ -52,6 +55,7 @@ const registrar = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         emailVerified: usuario.emailVerified,
@@ -188,6 +192,7 @@ const login = async (req, res) => {
       usuario: {
         _id: usuario._id,
         name: usuario.name,
+        surname: usuario.surname,
         phone: usuario.phone,
         email: usuario.email,
         role: usuario.role,
@@ -264,6 +269,102 @@ const cerrarSesion = async (req, res) => {
   }
 };
 
+// Solicitar recuperación de contraseña
+const solicitarRecuperacion = async (req, res) => {
+  try {
+    const { email } = req.body;
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({ email: emailNormalizado });
+
+    // Por seguridad, respondemos igual aunque el correo no exista
+    if (!usuario) {
+      return res.status(200).json({
+        ok: true,
+        mensaje:
+          "Si el correo está registrado, te enviamos un código de recuperación.",
+      });
+    }
+
+    if (usuario.resetPasswordCodeExpires) {
+      const tiempoTranscurrido =
+        Date.now() -
+        (usuario.resetPasswordCodeExpires.getTime() - 15 * 60 * 1000);
+      if (tiempoTranscurrido < 60 * 1000) {
+        return res.status(429).json({
+          ok: false,
+          mensaje: "Esperá un minuto antes de solicitar otro código.",
+        });
+      }
+    }
+
+    const code = usuario.generateResetPasswordCode();
+    await usuario.save();
+
+    await enviarCorreoRecuperacion(usuario.email, usuario.name, code);
+
+    return res.status(200).json({
+      ok: true,
+      mensaje:
+        "Si el correo está registrado, te enviamos un código de recuperación.",
+    });
+  } catch (error) {
+    console.error("Error en solicitarRecuperacion:", error);
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor al solicitar la recuperación de contraseña.",
+    });
+  }
+};
+
+// Restablecer contraseña usando código de recuperación
+const restablecerPassword = async (req, res) => {
+  try {
+    const { email, resetPasswordCode, password } = req.body;
+    const emailNormalizado = email.trim().toLowerCase();
+
+    const usuario = await Usuario.findOne({ email: emailNormalizado });
+
+    if (
+      !usuario ||
+      !usuario.resetPasswordCode ||
+      usuario.resetPasswordCode !== resetPasswordCode.trim()
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El código de recuperación es inválido.",
+      });
+    }
+
+    if (
+      !usuario.resetPasswordCodeExpires ||
+      usuario.resetPasswordCodeExpires.getTime() < Date.now()
+    ) {
+      return res.status(400).json({
+        ok: false,
+        mensaje: "El código de recuperación ha expirado. Solicitá uno nuevo.",
+      });
+    }
+
+    usuario.password = password;
+    usuario.resetPasswordCode = null;
+    usuario.resetPasswordCodeExpires = null;
+
+    await usuario.save();
+
+    return res.status(200).json({
+      ok: true,
+      mensaje: "Contraseña actualizada correctamente. Ya podés iniciar sesión.",
+    });
+  } catch (error) {
+    console.error("Error en restablecerPassword:", error);
+    return res.status(500).json({
+      ok: false,
+      error: "Error del servidor al restablecer la contraseña.",
+    });
+  }
+};
+
 export {
   registrar,
   iniciarSesion,
@@ -273,4 +374,6 @@ export {
   obtenerPerfil,
   login,
   verificarCuentaEmail,
+  solicitarRecuperacion,
+  restablecerPassword,
 };

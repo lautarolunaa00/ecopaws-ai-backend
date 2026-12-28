@@ -256,27 +256,27 @@ export {
 
 export const autocompletarMascotas = async (req, res) => {
   try {
-    const { q } = req.query;
-    if (!q || q.trim().length < 2) {
-      return res.json([]);
+    const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    if (q.length < 2) {
+      return res.status(200).json([]);
     }
 
-    const busqueda = q.trim();
+    const busquedaSegura = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     const resultados = await Mascota.find({
+      status: { $ne: "adoptada" },
       $or: [
-        { nombre: { $regex: busqueda, $options: "i" } },
-        { especie: { $regex: busqueda, $options: "i" } },
+        { name: { $regex: busquedaSegura, $options: "i" } },
+        { species: { $regex: busquedaSegura, $options: "i" } },
       ],
     })
-      .select("_id nombre especie")
+      .select("_id name species")
       .limit(6)
       .lean();
 
-    res.json(resultados);
+    return res.status(200).json(resultados);
   } catch (error) {
-    console.error("Error en autocompletado:", error);
-    res.status(500).json({ mensaje: "Error al buscar sugerencias" });
+    return errorServidor(res, error);
   }
 };
 
