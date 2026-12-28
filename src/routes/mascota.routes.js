@@ -5,6 +5,7 @@ import {
   crearMascota,
   actualizarMascota,
   eliminarMascota,
+  autocompletarMascotas,
 } from "../controllers/mascota.controller.js";
 import {
   crearMascotaValidacion,
@@ -25,6 +26,7 @@ rutas.get(
   handleValidationErrors,
   obtenerMascotas,
 );
+rutas.get("/autocompletar", autocompletarMascotas);
 
 rutas.get(
   "/:id",
@@ -61,3 +63,4 @@ rutas.delete(
 );
 
 export default rutas;
+
