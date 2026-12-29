@@ -23,8 +23,8 @@ export const registroValidacion = [
     .trim()
     .notEmpty()
     .withMessage("El teléfono es obligatorio")
-    .matches(/^\d{1,15}$/)
-    .withMessage("El teléfono solo puede contener números y hasta 15 dígitos"),
+    .matches(/^\d{10,15}$/)
+    .withMessage("El teléfono solo puede contener números (entre 10 y 15 dígitos)"),
 
   check("email")
     .trim()
