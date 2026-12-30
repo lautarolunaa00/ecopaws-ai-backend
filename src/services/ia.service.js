@@ -1,36 +1,54 @@
-const MODELOS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+import { configIA, iaConfigurada } from "../config/ia.js";
 
 // Le manda el prompt a Gemini y devuelve el JSON como texto.
-// Si un modelo falla , prueba con el siguiente.
+// Recorre los modelos configurados en el .env: si uno falla, prueba con el siguiente.
 export const generarTexto = async (prompt) => {
+  if (!iaConfigurada()) {
+    throw new Error("El servicio de IA no está configurado (falta GEMINI_API_KEY)");
+  }
+
   let ultimoError;
 
-  for (const modelo of MODELOS) {
+  for (const modelo of configIA.modelos) {
     try {
-      // 1. URL de la API de Gemini con el modelo y la clave del .env
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${process.env.GEMINI_API_KEY}`;
+      // 1. URL armada con la base y el modelo del .env
+      const url = `${configIA.apiUrl}/${encodeURIComponent(modelo)}:generateContent`;
 
-      // 2. Enviar el prompt y pedir la respuesta en formato JSON
+      // 2. Enviar el prompt (la clave va en el header, no en la URL)
       const respuesta = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": configIA.apiKey,
+        },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: "application/json" },
         }),
+        signal: AbortSignal.timeout(configIA.timeoutMs),
       });
 
-      const datos = await respuesta.json();
+      const datos = await respuesta.json().catch(() => ({}));
 
       // 3. Si Gemini responde con error, se salta al siguiente modelo
       if (!respuesta.ok) {
-        throw new Error(datos.error?.message || "Error al consultar Gemini");
+        throw new Error(
+          `[${modelo}] ${datos.error?.message || `Error ${respuesta.status} al consultar Gemini`}`,
+        );
       }
 
-      // 4. Devolver el texto de la respuesta
-      return datos.candidates[0].content.parts[0].text;
+      // 4. Devolver el texto de la respuesta (validando que exista)
+      const texto = datos.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!texto) {
+        throw new Error(`[${modelo}] Gemini devolvió una respuesta vacía`);
+      }
+
+      return texto;
     } catch (error) {
-      ultimoError = error;
+      ultimoError =
+        error.name === "TimeoutError"
+          ? new Error(`[${modelo}] Gemini no respondió a tiempo`)
+          : error;
     }
   }
 
