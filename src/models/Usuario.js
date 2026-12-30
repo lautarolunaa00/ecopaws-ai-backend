@@ -1,5 +1,6 @@
 import { Schema, model } from "mongoose";
 import bcrypt from "bcryptjs";
+import { ROLES, ROLES_LISTA } from "../config/roles.js";
 
 const usuarioSchema = new Schema(
   {
@@ -31,8 +32,8 @@ const usuarioSchema = new Schema(
     },
     role: {
       type: String,
-      enum: ["usuario", "admin"],
-      default: "usuario",
+      enum: ROLES_LISTA,
+      default: ROLES.USUARIO,
     },
     emailVerified: {
       type: Boolean,

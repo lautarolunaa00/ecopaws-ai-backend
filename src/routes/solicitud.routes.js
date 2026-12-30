@@ -13,6 +13,7 @@ import {
 } from "../validators/solicitud.validator.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
+import { ROLES } from "../config/roles.js";
 
 const rutas = Router();
 
@@ -20,25 +21,30 @@ rutas.use(autenticar);
 
 rutas.post(
   "/",
-  autorizarRoles("usuario"),
+  autorizarRoles(ROLES.USUARIO),
   crearSolicitudValidacion,
   crearSolicitud
 );
-rutas.get("/mias", autorizarRoles("usuario"), obtenerMisSolicitudes);
+rutas.get("/mias", autorizarRoles(ROLES.USUARIO), obtenerMisSolicitudes);
+rutas.get(
+  "/",
+  autorizarRoles(ROLES.ADMIN),
+  obtenerSolicitudesRefugio
+);
 rutas.get(
   "/refugio",
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   obtenerSolicitudesRefugio
 );
 rutas.patch(
   "/:id/revision",
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   revisarSolicitudValidacion,
   revisarSolicitud
 );
 rutas.delete(
   "/:id",
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   eliminarSolicitudValidacion,
   eliminarSolicitud
 );

@@ -10,6 +10,7 @@ import {
 import { validar } from "../middlewares/validar.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
+import { ROLES } from "../config/roles.js";
 
 const rutas = Router();
 
@@ -25,7 +26,7 @@ rutas.post(
 rutas.post(
   "/historia-mascota",
   autenticar,
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   historiaMascotaValidacion,
   validar,
   generarHistoriaMascota
