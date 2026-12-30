@@ -16,6 +16,7 @@ import {
 } from "../validators/mascota.validator.js";
 import { autenticar } from "../middlewares/auth.js";
 import { autorizarRoles } from "../middlewares/rol.js";
+import { ROLES } from "../config/roles.js";
 
 const rutas = Router();
 
@@ -39,7 +40,7 @@ rutas.get(
 rutas.post(
   "/",
   autenticar,
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   crearMascotaValidacion(),
   handleValidationErrors,
   crearMascota,
@@ -47,7 +48,7 @@ rutas.post(
 rutas.put(
   "/:id",
   autenticar,
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   mascotaIdValidacion(),
   actualizarMascotaValidacion(),
   handleValidationErrors,
@@ -56,7 +57,7 @@ rutas.put(
 rutas.delete(
   "/:id",
   autenticar,
-  autorizarRoles("admin"),
+  autorizarRoles(ROLES.ADMIN),
   mascotaIdValidacion(),
   handleValidationErrors,
   eliminarMascota,

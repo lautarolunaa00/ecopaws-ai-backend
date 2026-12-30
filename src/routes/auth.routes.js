@@ -1,9 +1,7 @@
 import { Router } from "express";
 import {
   registrar,
-  iniciarSesion,
   cerrarSesion,
-  verificarEmail,
   reenviarCodigo,
   obtenerPerfil,
   login,
@@ -34,8 +32,5 @@ rutas.post("/reenviar-codigo", reenviarCodigoValidacion, validar, reenviarCodigo
 rutas.post("/forgot-password", forgotPasswordValidacion, validar, solicitarRecuperacion);
 rutas.post("/reset-password", resetPasswordValidacion, validar, restablecerPassword);
 rutas.get("/perfil", autenticar, obtenerPerfil);
-
-rutas.post("/recuperar-password", forgotPasswordValidacion, validar, solicitarRecuperacion);
-rutas.post("/restablecer-password", resetPasswordValidacion, validar, restablecerPassword);
 
 export default rutas;
